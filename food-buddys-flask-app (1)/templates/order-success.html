@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Order Confirmed – FOOD BUDDY'S</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Pacifico&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/styles.css"/>
+  <style>
+    body { min-height:100vh; display:flex; align-items:center; justify-content:center; background:var(--bg); }
+    .blob { position:absolute; border-radius:50%; filter:blur(100px); opacity:.2; z-index:0; }
+    .blob-1 { width:360px; height:360px; background:var(--orange); top:-100px; left:-100px; }
+    .blob-2 { width:280px; height:280px; background:#FF8A65; bottom:-90px; right:-90px; }
+
+    .success-wrap { position:relative; z-index:1; text-align:center; padding:0 24px; max-width:500px; }
+
+    .check-circle {
+      width:160px; height:160px; border-radius:50%;
+      background:linear-gradient(135deg, var(--orange), #FF8A65);
+      margin:0 auto 32px; display:flex; align-items:center; justify-content:center;
+      box-shadow:0 8px 40px rgba(255,87,34,0.45);
+      animation:popIn 0.6s cubic-bezier(.34,1.56,.64,1) both;
+    }
+    .check-circle svg {
+      width:72px; height:72px; stroke:#fff; stroke-width:6; fill:none;
+      stroke-linecap:round; stroke-linejoin:round;
+      stroke-dasharray:100; stroke-dashoffset:100;
+      animation:drawCheck 0.6s 0.5s ease forwards;
+    }
+    @keyframes popIn { from{transform:scale(0); opacity:0;} to{transform:scale(1); opacity:1;} }
+    @keyframes drawCheck { to{stroke-dashoffset:0;} }
+
+    .success-wrap h1 { font-size:2.2rem; margin-bottom:12px; animation:fadeInUp 0.6s 0.8s both; }
+    .success-wrap p { color:var(--text-muted); font-size:1rem; margin-bottom:32px; animation:fadeInUp 0.6s 1s both; }
+    @keyframes fadeInUp { from{opacity:0; transform:translateY(20px);} to{opacity:1; transform:translateY(0);} }
+
+    .order-info {
+      background:rgba(36,36,36,0.7); backdrop-filter:blur(10px);
+      border:1px solid rgba(255,255,255,0.08); border-radius:16px;
+      padding:24px; margin-bottom:32px; animation:fadeInUp 0.6s 1.2s both;
+    }
+    .info-row { display:flex; justify-content:space-between; padding:12px 0; border-bottom:1px solid rgba(255,255,255,0.05); }
+    .info-row:last-child { border-bottom:none; }
+    .info-label { color:var(--text-muted); font-size:0.9rem; }
+    .info-value { font-weight:600; }
+
+    .btn-container { display:flex; gap:12px; animation:fadeInUp 0.6s 1.4s both; }
+    .btn { flex:1; padding:16px 24px; border-radius:12px; font-weight:600; font-size:0.95rem; cursor:pointer; border:none; transition:all 0.3s; }
+    .btn-primary { background:var(--orange); color:white; }
+    .btn-primary:hover { background:var(--orange-dark); transform:translateY(-2px); }
+    .btn-secondary { background:rgba(255,255,255,0.05); color:white; border:1px solid rgba(255,255,255,0.1); }
+    .btn-secondary:hover { background:rgba(255,255,255,0.1); }
+  </style>
+</head>
+<body>
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+
+  <div class="success-wrap">
+    <div class="check-circle">
+      <svg viewBox="0 0 52 52">
+        <path d="M14 27l7.5 7.5L38 18"/>
+      </svg>
+    </div>
+
+    <h1>Order Confirmed! 🎉</h1>
+    <p>Thank you for your order. We'll deliver your delicious food soon!</p>
+
+    <div class="order-info">
+      <div class="info-row">
+        <span class="info-label">Order ID</span>
+        <span class="info-value" id="orderId">#Loading...</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Delivery Time</span>
+        <span class="info-value">30-45 minutes</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Payment Method</span>
+        <span class="info-value">Cash on Delivery</span>
+      </div>
+    </div>
+
+    <div class="btn-container">
+      <button class="btn btn-primary" onclick="window.location.href='/home'">
+        🍕 Browse Menu
+      </button>
+      <button class="btn btn-secondary" onclick="window.location.href='/profile'">
+        📋 View Orders
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // Get order ID from URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const orderId = urlParams.get('orderId');
+    if (orderId) {
+      document.getElementById('orderId').textContent = '#' + orderId.substring(orderId.length - 8);
+    }
+
+    // Prevent back button from going to checkout
+    window.history.pushState(null, '', window.location.href);
+    window.onpopstate = function() {
+      window.history.pushState(null, '', window.location.href);
+      window.location.href = '/home';
+    };
+  </script>
+</body>
+</html>

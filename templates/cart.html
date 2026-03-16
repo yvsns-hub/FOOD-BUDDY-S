@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cart – FOOD BUDDY'S</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Pacifico&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/styles.css"/>
+  <style>
+    .page-wrap { padding-top:56px; min-height:100vh; }
+    .cart-container { max-width:1100px; margin:0 auto; padding:28px 16px 80px; }
+    .page-title { font-size:clamp(1.4rem,4vw,2rem); margin-bottom:6px; }
+    .page-sub { color:var(--text-muted); font-size:0.88rem; margin-bottom:24px; }
+
+    .cart-layout { display:grid; grid-template-columns:1fr 360px; gap:24px; align-items:start; }
+    .cart-items-wrap { background:var(--dark-card); border:1px solid rgba(255,255,255,0.06); border-radius:var(--radius); padding:20px; }
+    .cart-item {
+      display:grid; grid-template-columns:80px 1fr;
+      gap:14px; padding:16px 0; border-bottom:1px solid rgba(255,255,255,0.05); align-items:center;
+    }
+    .cart-item:first-child { padding-top:0; }
+    .cart-item:last-child { border-bottom:none; padding-bottom:0; }
+    .cart-item img { width:80px; height:80px; object-fit:cover; border-radius:10px; }
+    .item-info h3 { font-size:0.95rem; font-weight:600; margin-bottom:4px; }
+    .item-price { color:var(--orange); font-weight:700; font-size:0.95rem; margin-bottom:10px; }
+    .item-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .qty-wrap { display:flex; align-items:center; gap:8px; background:rgba(255,255,255,0.05); border-radius:8px; padding:4px 10px; }
+    .qty-btn { width:28px; height:28px; background:rgba(255,255,255,0.1); border-radius:6px; color:white; font-size:1rem; font-weight:700; display:flex; align-items:center; justify-content:center; transition:all 0.2s; }
+    .qty-btn:hover { background:var(--orange); }
+    .qty-val { min-width:24px; text-align:center; font-weight:600; font-size:0.9rem; }
+    .btn-rm { background:rgba(244,67,54,0.12); color:#f44336; padding:5px 14px; border-radius:7px; font-size:0.78rem; font-weight:600; border:1px solid rgba(244,67,54,0.2); transition:all 0.2s; }
+    .btn-rm:hover { background:rgba(244,67,54,0.25); }
+
+    .cart-summary { background:var(--dark-card); border:1px solid rgba(255,255,255,0.06); border-radius:var(--radius); padding:24px; position:sticky; top:70px; }
+    .summary-title { font-size:1.1rem; font-weight:700; margin-bottom:20px; }
+    .sum-row { display:flex; justify-content:space-between; font-size:0.9rem; margin-bottom:12px; }
+    .sum-row.total { font-size:1.2rem; font-weight:800; color:var(--orange); margin-top:16px; padding-top:16px; border-top:2px solid rgba(255,87,34,0.3); }
+    .btn-checkout { width:100%; background:var(--orange); color:white; padding:16px; border-radius:12px; font-weight:700; font-size:1rem; margin-top:20px; transition:all 0.3s; }
+    .btn-checkout:hover { background:var(--orange-dark); transform:translateY(-2px); }
+    .btn-back { width:100%; background:rgba(255,255,255,0.05); color:white; padding:12px; border-radius:12px; font-weight:600; font-size:0.9rem; margin-top:10px; border:1px solid rgba(255,255,255,0.1); transition:all 0.3s; }
+    .btn-back:hover { background:rgba(255,255,255,0.1); }
+
+    .empty-cart { text-align:center; padding:60px 20px; }
+    .empty-cart .icon { font-size:4rem; margin-bottom:16px; opacity:0.5; }
+    .empty-cart h3 { font-size:1.4rem; margin-bottom:8px; }
+    .empty-cart p { color:var(--text-muted); margin-bottom:24px; font-size:0.9rem; }
+
+    @media(max-width:860px) { .cart-layout { grid-template-columns:1fr; } .cart-summary { position:static; } }
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <div class="logo" onclick="location.href='/home'">FOOD BUDDY'S</div>
+  <div class="nav-links">
+    <a href="/home">Menu</a>
+    <a href="/cart" class="active">Cart</a>
+    <a href="/profile">Profile</a>
+    <a href="/contact">Contact</a>
+    <button class="nav-cart" onclick="location.href='/cart'">🛒 Cart <span class="badge" id="navBadge">0</span></button>
+  </div>
+</nav>
+<nav class="bottom-nav">
+  <a href="/home"><span class="bnav-icon">🍕</span>Menu</a>
+  <a href="/cart" class="active"><span class="bnav-icon">🛒</span>Cart</a>
+  <a href="/profile"><span class="bnav-icon">👤</span>Profile</a>
+  <a href="/contact"><span class="bnav-icon">📞</span>Contact</a>
+</nav>
+
+<div class="page-wrap">
+  <div class="cart-container">
+    <h1 class="page-title">🛒 My Cart</h1>
+    <p class="page-sub" id="cartSub">Loading…</p>
+    <div id="cartContent">
+      <div style="text-align:center;padding:60px 20px;color:var(--text-muted);">
+        <div style="font-size:3rem;margin-bottom:12px;">⏳</div><p>Loading cart…</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-col"><h4>FOOD BUDDY'S</h4><a href="#">About Us</a><a href="#">Careers</a></div>
+    <div class="footer-col"><h4>Support</h4><a href="/contact">Contact Us</a><a href="#">FAQ</a></div>
+    <div class="footer-col"><h4>Follow Us</h4><a href="#">Instagram</a><a href="#">Facebook</a></div>
+  </div>
+  <div class="footer-bottom">© 2025 FOOD BUDDY'S. All rights reserved.</div>
+</footer>
+<div class="toast" id="toast"></div>
+<script src="/static/js/api.js"></script>
+<script>
+let cartData = null;
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+
+async function loadCart(){
+  if(!getToken()){window.location.href='/login';return;}
+  try{
+    const r=await getCart();
+    if(r.success&&r.cart){cartData=r.cart;renderCart();}
+    else renderEmpty();
+  }catch(e){renderEmpty();}
+}
+
+function renderCart(){
+  if(!cartData||!cartData.items||!cartData.items.length){renderEmpty();return;}
+  const total=cartData.items.reduce((s,i)=>s+i.quantity,0);
+  document.getElementById('cartSub').textContent=`${cartData.items.length} item(s) · ${total} product(s)`;
+  const delivFee=40, grand=cartData.total+delivFee;
+  document.getElementById('cartContent').innerHTML=`
+    <div class="cart-layout">
+      <div class="cart-items-wrap">
+        ${cartData.items.map(item=>`
+          <div class="cart-item">
+            <img src="${item.image_url||'/static/images/default.png'}" alt="${item.name}">
+            <div class="item-info">
+              <h3>${item.name}</h3>
+              <p class="item-price">₹${item.price} × ${item.quantity} = <strong>₹${item.subtotal}</strong></p>
+              <div class="item-actions">
+                <div class="qty-wrap">
+                  <button class="qty-btn" onclick="updateQty('${item.product_id}',${item.quantity-1})">−</button>
+                  <span class="qty-val">${item.quantity}</span>
+                  <button class="qty-btn" onclick="updateQty('${item.product_id}',${item.quantity+1})">+</button>
+                </div>
+                <button class="btn-rm" onclick="removeItem('${item.product_id}')">🗑 Remove</button>
+              </div>
+            </div>
+          </div>`).join('')}
+      </div>
+      <div class="cart-summary">
+        <p class="summary-title">Order Summary</p>
+        <div class="sum-row"><span>Subtotal</span><span>₹${cartData.total}</span></div>
+        <div class="sum-row"><span>Delivery Fee</span><span>₹${delivFee}</span></div>
+        <div class="sum-row total"><span>Total</span><span>₹${grand}</span></div>
+        <button class="btn-checkout" onclick="location.href='/checkout'">Proceed to Checkout →</button>
+        <button class="btn-back" onclick="location.href='/home'">← Continue Shopping</button>
+      </div>
+    </div>`;
+  updateBadge(total);
+}
+
+function renderEmpty(){
+  document.getElementById('cartSub').textContent='Your cart is empty';
+  document.getElementById('cartContent').innerHTML=`
+    <div class="empty-cart">
+      <div class="icon">🛒</div>
+      <h3>Cart is empty</h3>
+      <p>Add some delicious items from our menu!</p>
+      <button class="btn-checkout" onclick="location.href='/home'" style="max-width:260px;margin:0 auto;">Browse Menu</button>
+    </div>`;
+  updateBadge(0);
+}
+
+async function updateQty(id,qty){
+  if(qty<1){removeItem(id);return;}
+  const r=await updateCart(id,qty);
+  if(r.success){loadCart();}
+  else showToast('❌ Failed to update');
+}
+
+async function removeItem(id){
+  if(!confirm('Remove this item?'))return;
+  const r=await removeFromCart(id);
+  if(r.success){showToast('✅ Item removed');loadCart();}
+  else showToast('❌ Failed to remove');
+}
+
+function updateBadge(n){
+  document.getElementById('navBadge').textContent=n;
+}
+
+async function updateNavBadge(){
+  try{const r=await getCart();if(r.success&&r.cart){updateBadge(r.cart.items.reduce((s,i)=>s+i.quantity,0));}}catch(e){}
+}
+
+loadCart();
+</script>
+</body>
+</html>

@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Dashboard – FOOD BUDDY'S</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Pacifico&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/styles.css"/>
+  <style>
+    /* ===== ADMIN NAV ===== */
+    .admin-nav {
+      position:fixed; top:0; left:0; right:0;
+      background:rgba(16,16,16,0.97); backdrop-filter:blur(12px);
+      border-bottom:1px solid rgba(255,255,255,0.07);
+      padding:12px 20px; display:flex; justify-content:space-between; align-items:center;
+      z-index:200; height:56px;
+    }
+    .admin-nav .brand { font-family:var(--font-logo); color:var(--orange); font-size:1.3rem; cursor:pointer; }
+    .admin-nav .right { display:flex; align-items:center; gap:12px; }
+    .admin-badge { background:rgba(123,31,162,0.2); border:1px solid rgba(123,31,162,0.4); color:#ce93d8; padding:4px 12px; border-radius:16px; font-size:0.72rem; font-weight:700; }
+    .btn-logout { background:rgba(244,67,54,0.12); color:#f44336; padding:7px 16px; border-radius:20px; font-size:0.8rem; font-weight:600; border:1px solid rgba(244,67,54,0.25); cursor:pointer; }
+    .admin-name { color:var(--text-muted); font-size:0.85rem; }
+
+    /* ===== LAYOUT ===== */
+    .page { padding-top:56px; min-height:100vh; }
+    .container { max-width:1300px; margin:0 auto; padding:24px 16px 80px; }
+
+    /* ===== STATS ===== */
+    .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:32px; }
+    .stat { background:var(--dark-card); border:1px solid rgba(255,255,255,0.06); border-radius:14px; padding:20px; }
+    .stat h4 { color:var(--text-muted); font-size:0.75rem; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:8px; }
+    .stat .num { font-size:1.9rem; font-weight:800; color:var(--orange); }
+    .stat .sub { font-size:0.72rem; color:var(--text-muted); margin-top:4px; }
+
+    /* ===== SECTION HEADER ===== */
+    .sec-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px; }
+    .sec-head h2 { font-size:1.2rem; font-weight:700; }
+    .btn-add { background:var(--orange); color:white; padding:10px 20px; border-radius:10px; font-weight:600; font-size:0.85rem; border:none; cursor:pointer; transition:all 0.2s; }
+    .btn-add:hover { background:var(--orange-dark); }
+    .btn-refresh { background:rgba(255,255,255,0.08); color:white; padding:10px 18px; border-radius:10px; font-weight:600; font-size:0.82rem; border:1px solid rgba(255,255,255,0.1); cursor:pointer; }
+
+    /* ===== TABLES ===== */
+    .table-card { background:var(--dark-card); border:1px solid rgba(255,255,255,0.06); border-radius:14px; overflow:hidden; margin-bottom:32px; }
+    .table-scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+    table { width:100%; border-collapse:collapse; min-width:520px; }
+    thead { background:rgba(255,255,255,0.03); }
+    th { text-align:left; padding:12px 14px; font-size:0.75rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; white-space:nowrap; }
+    td { padding:12px 14px; border-top:1px solid rgba(255,255,255,0.05); font-size:0.85rem; vertical-align:middle; }
+    td img { width:52px; height:52px; object-fit:cover; border-radius:8px; display:block; }
+    .prod-name { font-weight:600; }
+    .prod-desc { color:var(--text-muted); font-size:0.78rem; margin-top:2px; }
+    .btn-edit { background:rgba(76,175,80,0.12); color:#4caf50; border:1px solid rgba(76,175,80,0.3); padding:5px 12px; border-radius:7px; font-size:0.76rem; font-weight:600; cursor:pointer; margin-right:6px; }
+    .btn-del  { background:rgba(244,67,54,0.12); color:#f44336; border:1px solid rgba(244,67,54,0.25); padding:5px 12px; border-radius:7px; font-size:0.76rem; font-weight:600; cursor:pointer; }
+    .status-chip, .pay-chip { padding:3px 10px; border-radius:8px; font-size:0.72rem; font-weight:700; white-space:nowrap; }
+
+    /* ===== MODAL ===== */
+    .modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.82); z-index:400; align-items:center; justify-content:center; padding:16px; }
+    .modal.show { display:flex; }
+    .modal-box {
+      background:#1e1e1e; border:1px solid rgba(255,255,255,0.1); border-radius:20px;
+      padding:clamp(20px,4vw,32px); width:100%; max-width:580px; max-height:92vh; overflow-y:auto;
+    }
+    .modal-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+    .modal-head h3 { font-size:1.2rem; font-weight:700; }
+    .btn-close { background:rgba(255,255,255,0.08); border:none; color:white; width:32px; height:32px; border-radius:50%; font-size:1.2rem; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .full { grid-column:1/-1; }
+    .input-group textarea { font-size:14px; padding:10px 14px; border-radius:10px; resize:vertical; }
+    .btn-submit { width:100%; background:var(--orange); color:white; padding:14px; border-radius:12px; font-weight:700; font-size:0.95rem; margin-top:16px; border:none; cursor:pointer; transition:all 0.2s; }
+    .btn-submit:hover { background:var(--orange-dark); }
+    .btn-submit:disabled { opacity:0.5; cursor:not-allowed; }
+
+    /* ===== MOBILE BOTTOM NAV ===== */
+    .admin-bottom-nav {
+      display:none; position:fixed; bottom:0; left:0; right:0;
+      background:rgba(16,16,16,0.97); backdrop-filter:blur(12px);
+      border-top:1px solid rgba(255,255,255,0.07);
+      padding:8px 0 env(safe-area-inset-bottom,6px);
+      z-index:200; justify-content:space-around; align-items:center;
+    }
+    .admin-bottom-nav a {
+      display:flex; flex-direction:column; align-items:center; gap:2px;
+      color:var(--text-muted); font-size:0.62rem; font-weight:600; text-decoration:none; min-width:54px; text-align:center;
+    }
+    .admin-bottom-nav a .icon { font-size:1.2rem; }
+    .admin-bottom-nav a.active, .admin-bottom-nav a:hover { color:var(--orange); }
+
+    @media(max-width:640px){
+      .stats { grid-template-columns:repeat(2,1fr); gap:10px; }
+      .stat { padding:14px; }
+      .stat .num { font-size:1.5rem; }
+      .admin-bottom-nav { display:flex; }
+      .container { padding-bottom:80px; }
+      .form-grid { grid-template-columns:1fr; }
+      .full { grid-column:1; }
+      .admin-name { display:none; }
+      .admin-badge { display:none; }
+    }
+    @media(max-width:380px){ .stats { grid-template-columns:1fr 1fr; } }
+  </style>
+</head>
+<body>
+
+<!-- TOP NAV -->
+<nav class="admin-nav">
+  <div class="brand" onclick="location.href='/admin/dashboard'">🍕 FOOD BUDDY'S</div>
+  <div class="right">
+    <span class="admin-badge">👑 Admin</span>
+    <span class="admin-name" id="adminName">Admin</span>
+    <button class="btn-logout" onclick="logout()">Logout</button>
+  </div>
+</nav>
+
+<!-- ADMIN MOBILE BOTTOM NAV -->
+<nav class="admin-bottom-nav">
+  <a href="#products" class="active" onclick="scrollTo('products')"><span class="icon">📦</span>Products</a>
+  <a href="#" onclick="showAddModal()"><span class="icon">➕</span>Add</a>
+  <a href="#orders" onclick="scrollTo('orders')"><span class="icon">🧾</span>Orders</a>
+  <a href="/admin/profile"><span class="icon">👤</span>Profile</a>
+</nav>
+
+<div class="page">
+  <div class="container">
+
+    <!-- STATS -->
+    <div class="stats" id="statsRow">
+      <div class="stat"><h4>Products</h4><div class="num" id="sTotalProds">—</div><div class="sub">in menu</div></div>
+      <div class="stat"><h4>Orders</h4><div class="num" id="sTotalOrders">—</div><div class="sub">total</div></div>
+      <div class="stat"><h4>Low Stock</h4><div class="num" id="sLowStock">—</div><div class="sub">items &lt; 10</div></div>
+      <div class="stat"><h4>Revenue ₹</h4><div class="num" id="sRevenue">—</div><div class="sub">all time</div></div>
+    </div>
+
+    <!-- PRODUCTS -->
+    <div id="products">
+      <div class="sec-head">
+        <h2>📦 Product Management</h2>
+        <button class="btn-add" onclick="showAddModal()">+ Add Product</button>
+      </div>
+      <div class="table-card">
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Image</th><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead>
+            <tbody id="prodsTbody"><tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-muted);">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ORDERS -->
+    <div id="orders">
+      <div class="sec-head">
+        <h2>🧾 Orders</h2>
+        <button class="btn-refresh" onclick="loadDashboard()">🔄 Refresh</button>
+      </div>
+      <div class="table-card">
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Order ID</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th>Date</th><th>Update</th></tr></thead>
+            <tbody id="ordersTbody"><tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted);">Loading orders…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /container -->
+</div><!-- /page -->
+
+<!-- ADD / EDIT MODAL -->
+<div class="modal" id="productModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="modalTitle">Add Product</h3>
+      <button class="btn-close" onclick="closeModal()">×</button>
+    </div>
+    <form id="productForm" onsubmit="saveProduct(event)">
+      <input type="hidden" id="productId">
+      <div class="form-grid">
+        <div class="input-group full"><label>Product Name *</label><input type="text" id="productName" required placeholder="e.g. Margherita Pizza"></div>
+        <div class="input-group full"><label>Description *</label><textarea id="productDesc" rows="3" required placeholder="Describe this item…"></textarea></div>
+        <div class="input-group"><label>Price (₹) *</label><input type="number" id="productPrice" min="1" step="0.01" required placeholder="199"></div>
+        <div class="input-group"><label>Category *</label>
+          <select id="productCategory" required>
+            <option value="">Select category</option>
+            <option>Pizza</option><option>Burger</option><option>Indian</option>
+            <option>Snacks</option><option>Drinks</option><option>Dessert</option>
+          </select>
+        </div>
+        <div class="input-group"><label>Stock Quantity *</label><input type="number" id="productStock" min="0" required placeholder="100"></div>
+        <div class="input-group"><label>Image URL</label><input type="text" id="productImage" placeholder="/static/images/pizza1.png"></div>
+      </div>
+      <button type="submit" class="btn-submit" id="submitBtn">Add Product</button>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="/static/js/api.js"></script>
+<script>
+let allProducts=[], editingId=null;
+
+function showToast(m,d=2500){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),d);}
+
+function scrollTo(id){document.getElementById(id).scrollIntoView({behavior:'smooth'});}
+
+async function init(){
+  const token=getToken();
+  const user=JSON.parse(localStorage.getItem('user')||'{}');
+  if(!token||user.role!=='admin'){location.href='/login';return;}
+  document.getElementById('adminName').textContent=user.name||'Admin';
+  await loadDashboard();
+}
+
+async function loadDashboard(){
+  try{
+    // Load products
+    const pr=await getProducts();
+    if(pr.success){
+      allProducts=pr.products;
+      document.getElementById('sTotalProds').textContent=allProducts.length;
+      document.getElementById('sLowStock').textContent=allProducts.filter(p=>p.stock_quantity<10).length;
+      renderProducts(allProducts);
+    }
+
+    // Load orders
+    const token=getToken();
+    const res=await fetch('/api/simple-admin/orders',{headers:{'Authorization':'Bearer '+token}});
+    const od=await res.json();
+    if(od.success&&od.orders){
+      document.getElementById('sTotalOrders').textContent=od.orders.length;
+      const rev=od.orders.reduce((s,o)=>s+(o.total_amount||0),0);
+      document.getElementById('sRevenue').textContent=rev.toFixed(0);
+      renderOrders(od.orders);
+    }else{
+      document.getElementById('sTotalOrders').textContent='0';
+      document.getElementById('sRevenue').textContent='0';
+      renderOrders([]);
+    }
+  }catch(e){showToast('❌ Failed to load dashboard');}
+}
+
+function renderProducts(products){
+  const tb=document.getElementById('prodsTbody');
+  if(!products.length){tb.innerHTML='<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-muted);">No products yet</td></tr>';return;}
+  tb.innerHTML=products.map(p=>`
+    <tr>
+      <td><img src="${p.image_url||'/static/images/default.png'}" alt="${p.name}"></td>
+      <td><div class="prod-name">${p.name}</div><div class="prod-desc">${(p.description||'').slice(0,48)}…</div></td>
+      <td>${p.category}</td>
+      <td style="color:var(--orange);font-weight:700;">₹${p.price}</td>
+      <td style="${p.stock_quantity<10?'color:#f44336;font-weight:700;':''}">${p.stock_quantity}</td>
+      <td>
+        <button class="btn-edit" onclick="editProduct('${p._id}')">✏️ Edit</button>
+        <button class="btn-del"  onclick="delProduct('${p._id}','${p.name.replace(/'/g,"\\'")}')">🗑</button>
+      </td>
+    </tr>`).join('');
+}
+
+function renderOrders(orders){
+  const tb=document.getElementById('ordersTbody');
+  if(!orders.length){tb.innerHTML='<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted);">No orders yet</td></tr>';return;}
+  const sc={pending:'background:rgba(255,193,7,.2);color:#ffc107',confirmed:'background:rgba(33,150,243,.2);color:#64b5f6',preparing:'background:rgba(156,39,176,.2);color:#ce93d8',delivered:'background:rgba(76,175,80,.2);color:#81c784',cancelled:'background:rgba(244,67,54,.2);color:#e57373'};
+  tb.innerHTML=orders.slice().reverse().map(o=>{
+    const st=o.status||'pending';
+    const pm=(o.payment_method||'cod').toUpperCase();
+    const pmStyle=pm==='UPI'?'background:rgba(0,150,136,.2);color:#4db6ac':'background:rgba(255,87,34,.15);color:#ff7043';
+    const dt=o.created_at?new Date(o.created_at).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'—';
+    const items=(o.items||[]).slice(0,2).map(i=>(i.name||'Item')+' ×'+i.quantity).join(', ')+(o.items&&o.items.length>2?` +${o.items.length-2} more`:'');
+    return `<tr>
+      <td style="font-family:monospace;color:var(--orange);font-size:0.8rem;">#${(o._id||'').slice(-6).toUpperCase()}</td>
+      <td style="font-size:0.8rem;color:var(--text-muted);">${(o.user_id||'—').slice(-6)}</td>
+      <td style="font-size:0.78rem;max-width:140px;">${items||'—'}</td>
+      <td style="font-weight:700;color:var(--orange);">₹${(o.total_amount||0).toFixed(0)}</td>
+      <td><span class="pay-chip" style="${pmStyle}">${pm}</span></td>
+      <td><span class="status-chip" style="${sc[st]||''}">${st.toUpperCase()}</span></td>
+      <td style="font-size:0.78rem;color:var(--text-muted);white-space:nowrap;">${dt}</td>
+      <td>
+        <select style="background:#1b1b1b;color:white;border:1px solid rgba(255,255,255,0.1);border-radius:7px;padding:5px 6px;font-size:0.75rem;cursor:pointer;"
+                onchange="updateStatus('${o._id}',this.value)">
+          <option value="">Change…</option>
+          <option value="pending">Pending</option>
+          <option value="confirmed">Confirmed</option>
+          <option value="preparing">Preparing</option>
+          <option value="delivered">Delivered</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+async function updateStatus(id,status){
+  if(!status)return;
+  const r=await fetch(`/api/orders/admin/${id}/status`,{method:'PATCH',headers:{'Authorization':'Bearer '+getToken(),'Content-Type':'application/json'},body:JSON.stringify({status})});
+  const d=await r.json();
+  if(d.success){showToast('✅ Status updated to '+status);setTimeout(loadDashboard,700);}
+  else showToast('❌ Failed: '+(d.error||''));
+}
+
+// ===== MODAL =====
+function showAddModal(){
+  editingId=null;
+  document.getElementById('modalTitle').textContent='Add Product';
+  document.getElementById('submitBtn').textContent='Add Product';
+  document.getElementById('productForm').reset();
+  document.getElementById('productId').value='';
+  document.getElementById('productModal').classList.add('show');
+}
+
+function editProduct(id){
+  const p=allProducts.find(x=>x._id===id);
+  if(!p)return;
+  editingId=id;
+  document.getElementById('modalTitle').textContent='Edit Product';
+  document.getElementById('submitBtn').textContent='Update Product';
+  document.getElementById('productId').value=id;
+  document.getElementById('productName').value=p.name;
+  document.getElementById('productDesc').value=p.description||'';
+  document.getElementById('productPrice').value=p.price;
+  document.getElementById('productCategory').value=p.category;
+  document.getElementById('productStock').value=p.stock_quantity;
+  document.getElementById('productImage').value=p.image_url||'';
+  document.getElementById('productModal').classList.add('show');
+}
+
+function closeModal(){
+  document.getElementById('productModal').classList.remove('show');
+  document.getElementById('productForm').reset();
+  editingId=null;
+}
+
+async function saveProduct(e){
+  e.preventDefault();
+  const btn=document.getElementById('submitBtn');
+  btn.disabled=true;btn.textContent=editingId?'Updating…':'Adding…';
+
+  const data={
+    name:document.getElementById('productName').value.trim(),
+    description:document.getElementById('productDesc').value.trim(),
+    price:parseFloat(document.getElementById('productPrice').value),
+    category:document.getElementById('productCategory').value,
+    stock_quantity:parseInt(document.getElementById('productStock').value),
+    image_url:document.getElementById('productImage').value.trim()||'/static/images/default.png'
+  };
+
+  try{
+    const url=editingId?`/api/products/admin/update/${editingId}`:'/api/products/admin/create';
+    const method=editingId?'PUT':'POST';
+    const res=await fetch(url,{method,headers:{'Content-Type':'application/json','Authorization':'Bearer '+getToken()},body:JSON.stringify(data)});
+    const result=await res.json();
+    if(result.success){
+      showToast(editingId?'✅ Product updated!':'✅ Product added!');
+      closeModal();
+      await loadDashboard();
+    }else{
+      showToast('❌ '+(result.error||result.message||'Failed'));
+      btn.disabled=false;btn.textContent=editingId?'Update Product':'Add Product';
+    }
+  }catch(err){
+    showToast('❌ Error: '+err.message);
+    btn.disabled=false;btn.textContent=editingId?'Update Product':'Add Product';
+  }
+}
+
+async function delProduct(id,name){
+  if(!confirm(`Delete "${name}"?\n\nThis cannot be undone.`))return;
+  const res=await fetch(`/api/products/admin/delete/${id}`,{method:'DELETE',headers:{'Authorization':'Bearer '+getToken()}});
+  const d=await res.json();
+  if(d.success){showToast('✅ Product deleted');loadDashboard();}
+  else showToast('❌ Failed to delete');
+}
+
+function logout(){clearToken();localStorage.removeItem('user');location.href='/login';}
+
+// Close modal on backdrop click
+document.getElementById('productModal').addEventListener('click',function(e){if(e.target===this)closeModal();});
+
+init();
+</script>
+</body>
+</html>

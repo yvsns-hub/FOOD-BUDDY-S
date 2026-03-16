@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login – FOOD BUDDY'S</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Pacifico&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/styles.css"/>
+  <style>
+    body { min-height:100vh; display:flex; align-items:center; justify-content:center; background:var(--bg); padding:16px; }
+    .blob { position:absolute; border-radius:50%; filter:blur(110px); opacity:.22; z-index:0; }
+    .blob-1 { width:340px; height:340px; background:var(--orange); bottom:-100px; left:-110px; }
+    .blob-2 { width:260px; height:260px; background:#FF8A65; top:-80px; right:-90px; }
+    .auth-wrap { position:relative; z-index:1; width:100%; max-width:420px; padding:0 20px; }
+    .auth-logo { text-align:center; margin-bottom:32px; }
+    .auth-logo .emoji { font-size:2.8rem; }
+    .auth-logo h1 { font-family:var(--font-logo); font-size:2rem; color:var(--orange); margin-top:6px; }
+    .auth-card {
+      background: rgba(36,36,36,0.88);
+      backdrop-filter: blur(10px);
+      border:1px solid rgba(255,255,255,0.08);
+      border-radius:20px;
+      padding:36px 30px 28px;
+    }
+    .auth-card h2 { font-size:1.4rem; margin-bottom:4px; }
+    .auth-card > p { color:var(--text-muted); font-size:0.85rem; margin-bottom:16px; }
+    .forgot { text-align:right; margin-top:-10px; margin-bottom:18px; }
+    .forgot a { color:var(--orange); font-size:0.82rem; font-weight:500; cursor:pointer; }
+    .forgot a:hover { text-decoration:underline; }
+    .divider { display:flex; align-items:center; gap:10px; margin:20px 0; }
+    .divider::before,.divider::after { content:''; flex:1; height:1px; background:rgba(255,255,255,0.1); }
+    .divider span { color:var(--text-muted); font-size:0.82rem; white-space:nowrap; }
+    /* Steps */
+    .step-bar { display:flex; gap:6px; margin-bottom:20px; }
+    .step-bar span { flex:1; height:4px; border-radius:4px; background:rgba(255,255,255,0.12); transition:background 0.3s; }
+    .step-bar span.active { background:var(--orange); }
+    .step-bar span.done { background:#4caf50; }
+    /* OTP */
+    #otpSection { display:none; }
+    .otp-info {
+      background:rgba(255,87,34,0.1); border:1px solid rgba(255,87,34,0.3);
+      border-radius:10px; padding:10px 14px; font-size:0.82rem;
+      color:#ffcc99; margin-bottom:16px; text-align:center; line-height:1.5;
+    }
+    .otp-info strong { color:var(--orange); }
+    #otpInput { letter-spacing:10px; font-size:1.4rem; font-weight:700; text-align:center; }
+    .resend-row { display:flex; justify-content:space-between; align-items:center; margin-top:6px; font-size:0.8rem; color:var(--text-muted); }
+    #resendBtn { background:none; border:none; color:var(--orange); cursor:pointer; font-size:0.8rem; font-weight:600; padding:0; }
+    #resendBtn:disabled { color:var(--text-muted); cursor:not-allowed; }
+    .change-link { background:none; border:none; color:var(--orange); cursor:pointer; font-size:0.8rem; margin-left:6px; padding:0; }
+    .change-link:hover { text-decoration:underline; }
+  </style>
+</head>
+<body>
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+
+  <div class="auth-wrap">
+    <div class="auth-logo">
+      <div class="emoji">🍕</div>
+      <h1>FOOD BUDDY'S</h1>
+    </div>
+
+    <div class="auth-card">
+      <h2>Welcome Back 👋</h2>
+      <p>Login to your account</p>
+
+      <!-- Progress bar -->
+      <div class="step-bar">
+        <span id="s1" class="active"></span>
+        <span id="s2"></span>
+      </div>
+
+      <!-- STEP 1: Email + Password -->
+      <div id="passwordSection">
+        <div class="input-group">
+          <label>Email Address</label>
+          <input type="email" id="loginEmail" placeholder="you@email.com" autofocus>
+        </div>
+        <div class="input-group">
+          <label>Password</label>
+          <input type="password" id="loginPassword" placeholder="Enter your password">
+        </div>
+        <div class="forgot"><a onclick="showForgotPassword()">Forgot Password?</a></div>
+        <button class="btn btn-orange btn-full" id="loginBtn" onclick="handleLogin()">
+          Continue →
+        </button>
+      </div>
+
+      <!-- STEP 2: OTP Verification -->
+      <div id="otpSection">
+        <div class="otp-info">
+          OTP sent to <strong id="otpEmailDisplay"></strong>
+          <button class="change-link" onclick="goBack()">Change</button>
+        </div>
+        <div class="input-group">
+          <label>Enter 6-digit OTP</label>
+          <input type="number" id="otpInput" placeholder="● ● ● ● ● ●"
+                 oninput="if(this.value.length>6)this.value=this.value.slice(0,6)">
+        </div>
+        <div class="resend-row">
+          <span id="timerText">Resend in <strong id="timerCount">60</strong>s</span>
+          <button id="resendBtn" disabled onclick="handleResend()">Resend OTP</button>
+        </div>
+        <button class="btn btn-orange btn-full" style="margin-top:16px;" id="verifyBtn" onclick="handleVerifyOTP()">
+          Verify & Login ✅
+        </button>
+      </div>
+
+      <div class="divider"><span>Don't have an account?</span></div>
+      <a href="/signup"><button class="btn btn-outline btn-full">Sign Up</button></a>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="/static/js/api.js"></script>
+  <script>
+    // Pending login data (stored after password check, before OTP)
+    let pendingUser  = null;
+    let pendingToken = null;
+    let pendingEmail = '';
+    let countdown    = null;
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3500);
+    }
+
+    function startTimer(sec = 60) {
+      clearInterval(countdown);
+      const btn = document.getElementById('resendBtn');
+      const txt = document.getElementById('timerText');
+      const cnt = document.getElementById('timerCount');
+      btn.disabled = true; txt.style.display = ''; cnt.textContent = sec;
+      countdown = setInterval(() => {
+        sec--;
+        cnt.textContent = sec;
+        if (sec <= 0) { clearInterval(countdown); txt.style.display = 'none'; btn.disabled = false; }
+      }, 1000);
+    }
+
+    function goBack() {
+      document.getElementById('passwordSection').style.display = 'block';
+      document.getElementById('otpSection').style.display = 'none';
+      document.getElementById('s1').className = 'active';
+      document.getElementById('s2').className = '';
+      clearInterval(countdown);
+      pendingUser = null; pendingToken = null;
+    }
+
+    async function handleLogin() {
+      const email    = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+
+      if (!email || !password) { showToast('⚠️ Please enter email and password'); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast('⚠️ Enter a valid email'); return; }
+
+      const btn = document.getElementById('loginBtn');
+      btn.disabled = true;
+      btn.textContent = 'Checking…';
+
+      try {
+        // Step 1: Verify password
+        const result = await login(email, password);
+
+        if (!result.success) {
+          const msg = result.message || result.error || 'Login failed';
+          showToast(msg.includes('password') || msg.includes('Invalid')
+            ? '❌ Wrong email or password'
+            : '❌ ' + msg);
+          btn.disabled = false;
+          btn.textContent = 'Continue →';
+          return;
+        }
+
+        // Password correct — save user data and send OTP
+        pendingUser  = result.user;
+        pendingToken = result.token;
+        pendingEmail = email;
+
+        btn.textContent = 'Sending OTP…';
+        const otpRes = await sendOTP(email);
+
+        if (otpRes.success) {
+          document.getElementById('otpEmailDisplay').textContent = email;
+          document.getElementById('passwordSection').style.display = 'none';
+          document.getElementById('otpSection').style.display = 'block';
+          document.getElementById('s1').className = 'done';
+          document.getElementById('s2').className = 'active';
+          startTimer(60);
+          showToast('✅ OTP sent to ' + email);
+        } else {
+          showToast('❌ Could not send OTP: ' + (otpRes.error || 'Try again'));
+          pendingUser = null; pendingToken = null;
+        }
+      } catch (e) {
+        console.error(e);
+        showToast('❌ Login failed. Check your connection.');
+        pendingUser = null; pendingToken = null;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Continue →';
+      }
+    }
+
+    async function handleResend() {
+      try {
+        const res = await resendOTP(pendingEmail);
+        if (res.success) { startTimer(60); showToast('✅ OTP resent!'); }
+        else showToast('❌ ' + (res.error || 'Could not resend OTP'));
+      } catch(e) { showToast('❌ Could not resend OTP'); }
+    }
+
+    async function handleVerifyOTP() {
+      const otp = document.getElementById('otpInput').value.trim();
+      if (!otp || otp.length < 4) { showToast('⚠️ Enter the 6-digit OTP'); return; }
+
+      const btn = document.getElementById('verifyBtn');
+      btn.disabled = true;
+      btn.textContent = 'Verifying…';
+
+      try {
+        const verRes = await verifyOTPCode(pendingEmail, otp);
+
+        if (!verRes.success) {
+          showToast('❌ ' + (verRes.error || 'Invalid OTP. Try again.'));
+          btn.disabled = false;
+          btn.textContent = 'Verify & Login ✅';
+          return;
+        }
+
+        // OTP verified — grant access
+        setToken(pendingToken);
+        localStorage.setItem('user', JSON.stringify(pendingUser));
+        showToast('✅ Login successful!');
+        setTimeout(() => {
+          window.location.href = pendingUser.role === 'admin' ? '/admin/dashboard' : '/home';
+        }, 1000);
+      } catch(e) {
+        console.error(e);
+        showToast('❌ Verification failed. Please try again.');
+        btn.disabled = false;
+        btn.textContent = 'Verify & Login ✅';
+      }
+    }
+
+    function showForgotPassword() {
+      window.location.href = '/forgot-password';
+    }
+
+    document.addEventListener('keypress', e => {
+      if (e.key !== 'Enter') return;
+      const step2 = document.getElementById('otpSection');
+      step2.style.display !== 'none' ? handleVerifyOTP() : handleLogin();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Order Placed! – FOOD BUDDY'S</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Pacifico&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/styles.css"/>
+  <style>
+    body { min-height:100vh; display:flex; align-items:center; justify-content:center; background:var(--bg); padding:20px; }
+    .success-card { background:var(--dark-card); border:1px solid rgba(255,255,255,0.08); border-radius:24px; padding:clamp(28px,6vw,56px) clamp(24px,6vw,48px); max-width:480px; width:100%; text-align:center; }
+    .check { font-size:clamp(3.5rem,12vw,5rem); margin-bottom:20px; animation:pop 0.5s cubic-bezier(0.68,-0.55,0.265,1.55); }
+    @keyframes pop { from{transform:scale(0)} to{transform:scale(1)} }
+    h1 { font-size:clamp(1.4rem,5vw,2rem); color:var(--orange); margin-bottom:10px; }
+    p { color:var(--text-muted); margin-bottom:8px; font-size:0.92rem; }
+    .order-id { background:rgba(255,87,34,0.1); border:1px solid rgba(255,87,34,0.2); border-radius:10px; padding:12px 20px; margin:20px 0; font-family:monospace; font-size:1rem; color:var(--orange); }
+    .steps { text-align:left; background:rgba(255,255,255,0.03); border-radius:12px; padding:16px 20px; margin:16px 0 24px; }
+    .step { display:flex; align-items:center; gap:12px; padding:8px 0; font-size:0.88rem; border-bottom:1px solid rgba(255,255,255,0.05); }
+    .step:last-child { border:none; }
+    .step-icon { font-size:1.2rem; }
+    .btn-home { width:100%; background:var(--orange); color:white; padding:15px; border-radius:12px; font-weight:700; font-size:1rem; margin-bottom:10px; transition:all 0.3s; }
+    .btn-home:hover { background:var(--orange-dark); }
+    .btn-orders { width:100%; background:rgba(255,255,255,0.06); color:white; padding:13px; border-radius:12px; font-weight:600; font-size:0.9rem; border:1px solid rgba(255,255,255,0.1); }
+  </style>
+</head>
+<body>
+  <div class="success-card">
+    <div class="check">✅</div>
+    <h1>Order Placed!</h1>
+    <p>Thank you! Your order is confirmed and being prepared.</p>
+    <div class="order-id" id="orderId">Order #——</div>
+    <div class="steps">
+      <div class="step"><span class="step-icon">✅</span><span>Order confirmed</span></div>
+      <div class="step"><span class="step-icon">👨‍🍳</span><span>Being prepared in the kitchen</span></div>
+      <div class="step"><span class="step-icon">🛵</span><span>Out for delivery soon</span></div>
+      <div class="step"><span class="step-icon">🏠</span><span>Arriving at your doorstep</span></div>
+    </div>
+    <button class="btn-home" onclick="location.href='/home'">🍕 Order More Food</button>
+    <button class="btn-orders" onclick="location.href='/profile'">📋 View My Orders</button>
+  </div>
+  <script>
+    const params=new URLSearchParams(window.location.search);
+    const id=params.get('orderId');
+    if(id) document.getElementById('orderId').textContent='Order #'+id.slice(-8).toUpperCase();
+  </script>
+</body>
+</html>

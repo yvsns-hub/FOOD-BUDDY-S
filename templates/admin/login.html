@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Login – FOOD BUDDY'S</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Pacifico&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/styles.css"/>
+  <style>
+    body { min-height:100vh; display:flex; align-items:center; justify-content:center; background:var(--bg); padding:16px; }
+    .blob { position:absolute; border-radius:50%; filter:blur(110px); opacity:.18; z-index:0; }
+    .blob-1 { width:320px; height:320px; background:#7B1FA2; top:-80px; right:-100px; }
+    .blob-2 { width:260px; height:260px; background:var(--orange); bottom:-80px; left:-100px; }
+    .wrap { position:relative; z-index:1; width:100%; max-width:400px; }
+    .logo-area { text-align:center; margin-bottom:28px; }
+    .logo-area .icon { font-size:2.6rem; }
+    .logo-area h1 { font-family:var(--font-logo); font-size:1.8rem; color:var(--orange); margin-top:6px; }
+    .logo-area p { color:var(--text-muted); font-size:0.82rem; margin-top:4px; }
+    .card {
+      background:rgba(30,30,30,0.92); backdrop-filter:blur(12px);
+      border:1px solid rgba(255,255,255,0.08); border-radius:20px;
+      padding:clamp(24px,5vw,36px) clamp(20px,5vw,30px);
+    }
+    .card h2 { font-size:1.3rem; margin-bottom:4px; }
+    .card > p { color:var(--text-muted); font-size:0.84rem; margin-bottom:20px; }
+    .admin-badge {
+      display:inline-flex; align-items:center; gap:6px;
+      background:rgba(123,31,162,0.2); border:1px solid rgba(123,31,162,0.4);
+      color:#ce93d8; padding:6px 14px; border-radius:20px;
+      font-size:0.78rem; font-weight:600; margin-bottom:20px;
+    }
+    .btn-login { width:100%; background:var(--orange); color:white; padding:14px; border-radius:12px; font-weight:700; font-size:1rem; transition:all 0.3s; margin-top:4px; }
+    .btn-login:hover { background:var(--orange-dark); transform:translateY(-2px); }
+    .btn-login:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+    .back-link { text-align:center; margin-top:16px; font-size:0.82rem; color:var(--text-muted); }
+    .back-link a { color:var(--orange); font-weight:600; }
+  </style>
+</head>
+<body>
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="wrap">
+    <div class="logo-area">
+      <div class="icon">🛡️</div>
+      <h1>FOOD BUDDY'S</h1>
+      <p>Admin Control Panel</p>
+    </div>
+    <div class="card">
+      <div class="admin-badge">👑 Admin Access Only</div>
+      <h2>Admin Login</h2>
+      <p>Sign in with your admin credentials</p>
+      <div class="input-group"><label>Email Address</label><input type="email" id="adminEmail" placeholder="admin@foodbuddys.com" autofocus></div>
+      <div class="input-group"><label>Password</label><input type="password" id="adminPassword" placeholder="Enter admin password"></div>
+      <button class="btn-login" id="loginBtn" onclick="doLogin()">Login to Dashboard</button>
+      <div class="back-link"><a href="/login">← User Login</a></div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="/static/js/api.js"></script>
+  <script>
+  function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);}
+
+  async function doLogin(){
+    const email=document.getElementById('adminEmail').value.trim();
+    const pass=document.getElementById('adminPassword').value;
+    if(!email||!pass){showToast('⚠️ Please fill both fields');return;}
+    const btn=document.getElementById('loginBtn');
+    btn.disabled=true;btn.textContent='Logging in…';
+    try{
+      const r=await login(email,pass);
+      if(r.success){
+        if(r.user&&r.user.role==='admin'){
+          setToken(r.token);localStorage.setItem('user',JSON.stringify(r.user));
+          showToast('✅ Welcome, '+r.user.name+'!');
+          setTimeout(()=>location.href='/admin/dashboard',900);
+        }else{
+          showToast('❌ This account does not have admin access');
+          btn.disabled=false;btn.textContent='Login to Dashboard';
+        }
+      }else{
+        showToast('❌ '+(r.message||r.error||'Invalid credentials'));
+        btn.disabled=false;btn.textContent='Login to Dashboard';
+      }
+    }catch(e){showToast('❌ Connection error');btn.disabled=false;btn.textContent='Login to Dashboard';}
+  }
+  document.addEventListener('keypress',e=>{if(e.key==='Enter')doLogin();});
+  </script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sign Up – FOOD BUDDY'S</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Pacifico&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/styles.css"/>
+  <style>
+    body { min-height:100vh; display:flex; align-items:center; justify-content:center; background:var(--bg); }
+    .blob { position:absolute; border-radius:50%; filter:blur(110px); opacity:.22; z-index:0; }
+    .blob-1 { width:380px; height:380px; background:var(--orange); top:-100px; right:-130px; }
+    .blob-2 { width:280px; height:280px; background:#FF8A65; bottom:-90px; left:-100px; }
+
+    .auth-wrap { position:relative; z-index:1; width:100%; max-width:440px; padding:0 20px; }
+    .auth-logo { text-align:center; margin-bottom:32px; }
+    .auth-logo .emoji { font-size:2.8rem; }
+    .auth-logo h1 { font-family:var(--font-logo); font-size:2rem; color:var(--orange); margin-top:6px; }
+
+    .auth-card {
+      background: rgba(36,36,36,0.88);
+      backdrop-filter: blur(10px);
+      border:1px solid rgba(255,255,255,0.08);
+      border-radius:20px;
+      padding:36px 30px 28px;
+    }
+    .auth-card h2 { font-size:1.4rem; margin-bottom:4px; }
+    .auth-card > p { color:var(--text-muted); font-size:0.85rem; margin-bottom:24px; }
+
+    .divider { display:flex; align-items:center; gap:10px; margin:20px 0; }
+    .divider::before,.divider::after { content:''; flex:1; height:1px; background:rgba(255,255,255,0.1); }
+    .divider span { color:var(--text-muted); font-size:0.82rem; white-space:nowrap; }
+
+    .error-msg { color:#ef5350; font-size:0.8rem; margin-top:6px; display:none; }
+    .error-msg.show { display:block; }
+  </style>
+</head>
+<body>
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+
+  <div class="auth-wrap">
+    <div class="auth-logo">
+      <div class="emoji">🍔</div>
+      <h1>FOOD BUDDY'S</h1>
+    </div>
+
+    <div class="auth-card">
+      <h2>Create Account</h2>
+      <p>Sign up to start ordering delicious food</p>
+
+      <div class="input-group">
+        <label>Full Name</label>
+        <input type="text" id="signupName" placeholder="John Doe" autofocus>
+      </div>
+      <div class="input-group">
+        <label>Email Address</label>
+        <input type="email" id="signupEmail" placeholder="you@email.com">
+      </div>
+      <div class="input-group">
+        <label>Phone Number (Optional)</label>
+        <input type="tel" id="signupPhone" placeholder="+91 98765 43210">
+      </div>
+      <div class="input-group">
+        <label>Password</label>
+        <input type="password" id="signupPass" placeholder="Min 6 characters">
+      </div>
+      <p class="error-msg" id="signupError">Please fill all fields!</p>
+
+      <button class="btn btn-orange btn-full" style="margin-top:8px;" onclick="handleSignup()">Sign Up</button>
+
+      <div class="divider"><span>Already have an account?</span></div>
+
+      <a href="/login">
+        <button class="btn btn-outline btn-full">Log In</button>
+      </a>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="/static/js/api.js"></script>
+  <script>
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+    async function handleSignup() {
+      const name = document.getElementById('signupName').value.trim();
+      const email = document.getElementById('signupEmail').value.trim();
+      const phone = document.getElementById('signupPhone').value.trim();
+      const pass = document.getElementById('signupPass').value;
+      const errEl = document.getElementById('signupError');
+
+      errEl.classList.remove('show');
+
+      // Validate required fields
+      if (!name || !email || !pass) {
+        errEl.textContent = 'Name, email, and password are required!';
+        errEl.classList.add('show');
+        return;
+      }
+
+      // Validate email format
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showToast('⚠️ Please enter a valid email address');
+        return;
+      }
+
+      // Validate password length
+      if (pass.length < 6) {
+        showToast('⚠️ Password must be at least 6 characters');
+        return;
+      }
+
+      try {
+        // Direct signup without OTP
+        const result = await register(email, pass, name, phone || null);
+
+        if (result.success) {
+          setToken(result.token);
+          localStorage.setItem('user', JSON.stringify(result.user));
+          showToast('✅ Account created successfully!');
+          setTimeout(() => { window.location.href = '/home'; }, 1500);
+        } else {
+          if (result.message && result.message.includes('exists')) {
+            showToast('❌ Email already registered. Please login.');
+          } else {
+            showToast('❌ ' + (result.error || result.message || 'Signup failed'));
+          }
+        }
+      } catch (error) {
+        console.error('Signup error:', error);
+        showToast('❌ Signup failed. Please try again.');
+      }
+    }
+
+    // Handle Enter key
+    document.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        handleSignup();
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Checkout – FOOD BUDDY'S</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Pacifico&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/styles.css"/>
+  <style>
+    .page-wrap { padding-top:80px; min-height:100vh; background:var(--bg); }
+    .checkout-container { max-width:1100px; margin:0 auto; padding:40px 24px 100px; }
+    .checkout-header { margin-bottom:32px; }
+    .checkout-header h1 { font-size:2.2rem; margin-bottom:8px; }
+    .checkout-header p { color:var(--text-muted); }
+
+    .checkout-content { display:grid; grid-template-columns:1fr 400px; gap:32px; }
+    
+    .checkout-form { background:var(--dark-card); border:1px solid rgba(255,255,255,0.06); border-radius:var(--radius); padding:32px; }
+    .section-title { font-size:1.3rem; margin-bottom:20px; padding-bottom:12px; border-bottom:1px solid rgba(255,255,255,0.05); }
+    .form-row { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+    .form-full { grid-column:1 / -1; }
+    
+    .order-summary { background:var(--dark-card); border:1px solid rgba(255,255,255,0.06); border-radius:var(--radius); padding:28px; height:fit-content; position:sticky; top:100px; }
+    .summary-item { display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid rgba(255,255,255,0.05); }
+    .summary-item:first-child { padding-top:0; }
+    .summary-item:last-child { border-bottom:none; }
+    .item-details { flex:1; }
+    .item-details h4 { font-size:0.95rem; margin-bottom:4px; }
+    .item-details p { font-size:0.85rem; color:var(--text-muted); }
+    .item-price { font-weight:700; color:var(--orange); }
+    
+    .summary-totals { margin-top:24px; padding-top:20px; border-top:2px solid rgba(255,255,255,0.05); }
+    .total-row { display:flex; justify-content:space-between; margin-bottom:12px; font-size:0.95rem; }
+    .total-row.grand { font-size:1.4rem; font-weight:700; color:var(--orange); margin-top:16px; padding-top:16px; border-top:1px solid rgba(255,87,34,0.3); }
+    
+    .btn-place-order { width:100%; background:var(--orange); color:white; padding:18px; border-radius:12px; font-weight:700; font-size:1.05rem; margin-top:24px; border:none; cursor:pointer; }
+    .btn-place-order:hover { background:var(--orange-dark); }
+    .btn-place-order:disabled { opacity:0.5; cursor:not-allowed; }
+
+    .payment-methods { display:grid; gap:12px; margin-top:16px; }
+    .payment-option { 
+      padding:16px; border:2px solid rgba(255,255,255,0.1); border-radius:12px; cursor:pointer; 
+      display:flex; align-items:center; gap:12px; transition:all 0.2s;
+    }
+    .payment-option:hover { border-color:rgba(255,87,34,0.3); }
+    .payment-option.selected { border-color:var(--orange); background:rgba(255,87,34,0.1); }
+    .payment-option input[type="radio"] { width:20px; height:20px; cursor:pointer; }
+    .payment-label { flex:1; font-size:0.95rem; font-weight:600; }
+
+    @media(max-width:900px){ .checkout-content { grid-template-columns:1fr; } .order-summary { position:static; } }
+    @media(max-width:600px){ .form-row { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="logo" onclick="location.href='/home'" style="cursor:pointer;">
+    <span style="font-family:var(--font-logo);color:var(--orange);font-size:1.4rem;">FOOD BUDDY'S</span>
+  </div>
+  <div class="nav-links">
+    <a href="/home">Menu</a>
+    <a href="/cart">Cart</a>
+    <a href="/contact">Contact</a>
+    <button class="nav-cart" onclick="location.href='/cart'">
+      🛒 Cart <span class="badge" id="navBadge">0</span>
+    </button>
+  </div>
+</nav>
+
+<div class="page-wrap">
+  <div class="checkout-container">
+    <div class="checkout-header">
+      <h1>🎯 Checkout</h1>
+      <p>Complete your order</p>
+    </div>
+
+    <div class="checkout-content">
+      <div class="checkout-form">
+        <h3 class="section-title">Delivery Details</h3>
+        <div class="form-row form-full">
+          <div class="input-group">
+            <label>Full Name *</label>
+            <input type="text" id="deliveryName" placeholder="Enter your name" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="input-group">
+            <label>Phone Number *</label>
+            <input type="tel" id="deliveryPhone" placeholder="+91 98765 43210" required>
+          </div>
+          <div class="input-group">
+            <label>Email</label>
+            <input type="email" id="deliveryEmail" placeholder="your@email.com">
+          </div>
+        </div>
+        <div class="form-row form-full">
+          <div class="input-group">
+            <label>Delivery Address *</label>
+            <textarea id="deliveryAddress" rows="3" placeholder="House no, Street, Area" required style="resize:vertical;"></textarea>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="input-group">
+            <label>City *</label>
+            <input type="text" id="deliveryCity" placeholder="City" required>
+          </div>
+          <div class="input-group">
+            <label>Pincode *</label>
+            <input type="text" id="deliveryPincode" placeholder="500001" required>
+          </div>
+        </div>
+
+        <h3 class="section-title" style="margin-top:32px;">Payment Method</h3>
+        <div class="payment-methods">
+          <div class="payment-option selected" onclick="selectPayment('cod')">
+            <input type="radio" name="payment" value="cod" checked>
+            <span class="payment-label">💵 Cash on Delivery</span>
+          </div>
+          <div class="payment-option" onclick="selectPayment('upi')">
+            <input type="radio" name="payment" value="upi">
+            <span class="payment-label">📱 UPI Payment (GPay/PhonePe/Paytm)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="order-summary">
+        <h3 style="font-size:1.3rem; margin-bottom:20px;">Order Summary</h3>
+        <div id="orderItems">
+          <p style="text-align:center; color:var(--text-muted); padding:20px;">Loading...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-col"><h4>FOOD BUDDY'S</h4><a href="#">About Us</a></div>
+    <div class="footer-col"><h4>Support</h4><a href="/contact">Contact Us</a></div>
+    <div class="footer-col"><h4>Follow Us</h4><a href="#">Instagram</a></div>
+  </div>
+  <div class="footer-bottom">© 2025 FOOD BUDDY'S</div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script src="/static/js/api.js"></script>
+<script>
+let cartData = null;
+let selectedPayment = 'cod';
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+async function loadCheckout() {
+  const token = getToken();
+  if (!token) {
+    window.location.href = '/login';
+    return;
+  }
+
+  // Load user profile to pre-fill form
+  try {
+    const profile = await getProfile();
+    if (profile.success && profile.user) {
+      document.getElementById('deliveryName').value = profile.user.name || '';
+      document.getElementById('deliveryPhone').value = profile.user.phone || '';
+      document.getElementById('deliveryEmail').value = profile.user.email || '';
+    }
+  } catch (error) {
+    console.log('Could not load profile');
+  }
+
+  // Load cart
+  try {
+    const result = await getCart();
+    if (result.success && result.cart) {
+      cartData = result.cart;
+      renderOrderSummary();
+      updateNavBadge();
+    } else {
+      showToast('⚠️ Your cart is empty');
+      setTimeout(() => { window.location.href = '/cart'; }, 2000);
+    }
+  } catch (error) {
+    showToast('❌ Failed to load cart');
+  }
+}
+
+function renderOrderSummary() {
+  const container = document.getElementById('orderItems');
+  
+  if (!cartData || !cartData.items || cartData.items.length === 0) {
+    container.innerHTML = '<p style="text-align:center; color:var(--text-muted); padding:20px;">Cart is empty</p>';
+    return;
+  }
+
+  const deliveryFee = 40;
+  const grandTotal = cartData.total + deliveryFee;
+
+  container.innerHTML = `
+    ${cartData.items.map(item => `
+      <div class="summary-item">
+        <div class="item-details">
+          <h4>${item.name}</h4>
+          <p>₹${item.price} × ${item.quantity}</p>
+        </div>
+        <span class="item-price">₹${item.subtotal}</span>
+      </div>
+    `).join('')}
+    
+    <div class="summary-totals">
+      <div class="total-row">
+        <span>Subtotal</span>
+        <span style="font-weight:600;">₹${cartData.total}</span>
+      </div>
+      <div class="total-row">
+        <span>Delivery Fee</span>
+        <span style="font-weight:600;">₹${deliveryFee}</span>
+      </div>
+      <div class="total-row grand">
+        <span>Total</span>
+        <span>₹${grandTotal}</span>
+      </div>
+    </div>
+    
+    <button class="btn-place-order" onclick="placeOrder()">
+      Place Order - ₹${grandTotal}
+    </button>
+  `;
+}
+
+function selectPayment(method) {
+  selectedPayment = method;
+  document.querySelectorAll('.payment-option').forEach(opt => opt.classList.remove('selected'));
+  event.currentTarget.classList.add('selected');
+  document.querySelector(`input[value="${method}"]`).checked = true;
+}
+
+async function placeOrder() {
+  const name = document.getElementById('deliveryName').value.trim();
+  const phone = document.getElementById('deliveryPhone').value.trim();
+  const address = document.getElementById('deliveryAddress').value.trim();
+  const city = document.getElementById('deliveryCity').value.trim();
+  const pincode = document.getElementById('deliveryPincode').value.trim();
+
+  if (!name || !phone || !address || !city || !pincode) {
+    showToast('⚠️ Please fill all required fields');
+    return;
+  }
+
+  if (!cartData || cartData.items.length === 0) {
+    showToast('⚠️ Your cart is empty');
+    return;
+  }
+
+  const deliveryAddress = `${address}, ${city}, ${pincode}`;
+  const totalAmount = cartData.total + 40; // Including delivery charge
+
+  // If UPI selected, redirect to payment page first
+  if (selectedPayment === 'upi') {
+    // Store order details in localStorage
+    localStorage.setItem('pendingOrder', JSON.stringify({
+      deliveryAddress: deliveryAddress,
+      totalAmount: totalAmount,
+      items: cartData.items
+    }));
+    
+    // Redirect to UPI payment
+    window.location.href = `/upi-payment?amount=${totalAmount}`;
+    return;
+  }
+
+  // For COD, place order directly
+  const btn = event.target;
+  btn.disabled = true;
+  btn.textContent = 'Placing Order...';
+
+  try {
+    const result = await createOrder(deliveryAddress, selectedPayment);
+    
+    if (result.success) {
+      showToast('✅ Order placed successfully!');
+      setTimeout(() => {
+        window.location.href = '/order-success?orderId=' + result.order_id;
+      }, 1500);
+    } else {
+      showToast('❌ ' + (result.error || 'Failed to place order'));
+      btn.disabled = false;
+      btn.textContent = 'Place Order - ₹' + totalAmount;
+    }
+  } catch (error) {
+    showToast('❌ Error placing order');
+    btn.disabled = false;
+    btn.textContent = 'Place Order - ₹' + totalAmount;
+  }
+}
+
+async function updateNavBadge() {
+  try {
+    const result = await getCart();
+    if (result.success && result.cart && result.cart.items) {
+      const count = result.cart.items.reduce((s, i) => s + i.quantity, 0);
+      document.getElementById('navBadge').textContent = count;
+    }
+  } catch (error) {
+    document.getElementById('navBadge').textContent = '0';
+  }
+}
+
+loadCheckout();
+</script>
+</body>
+</html>

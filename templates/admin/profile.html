@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Profile – FOOD BUDDY'S</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Pacifico&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/styles.css"/>
+  <style>
+    .page { padding-top:56px; min-height:100vh; }
+    .admin-nav { position:fixed; top:0; left:0; right:0; background:rgba(16,16,16,0.97); backdrop-filter:blur(12px); border-bottom:1px solid rgba(255,255,255,0.07); padding:12px 20px; display:flex; justify-content:space-between; align-items:center; z-index:200; height:56px; }
+    .admin-nav .brand { font-family:var(--font-logo); color:var(--orange); font-size:1.3rem; }
+    .btn-logout { background:rgba(244,67,54,0.12); color:#f44336; padding:7px 16px; border-radius:20px; font-size:0.8rem; font-weight:600; border:1px solid rgba(244,67,54,0.25); cursor:pointer; }
+    .container { max-width:640px; margin:0 auto; padding:24px 16px 80px; }
+    .page-title { font-size:1.5rem; font-weight:700; margin-bottom:4px; }
+    .page-sub { color:var(--text-muted); font-size:0.85rem; margin-bottom:24px; }
+    .card { background:var(--dark-card); border:1px solid rgba(255,255,255,0.06); border-radius:var(--radius); padding:24px; margin-bottom:20px; }
+    .sec-title { font-size:1rem; font-weight:700; margin-bottom:18px; padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.06); }
+    .form-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .btn-save { background:var(--orange); color:white; padding:12px 28px; border-radius:10px; font-weight:600; font-size:0.9rem; border:none; cursor:pointer; }
+    .btn-back { background:rgba(255,255,255,0.07); color:white; padding:12px 20px; border-radius:10px; font-weight:600; font-size:0.88rem; border:1px solid rgba(255,255,255,0.1); cursor:pointer; margin-right:10px; }
+    .avatar { width:72px; height:72px; border-radius:50%; background:var(--orange); display:flex; align-items:center; justify-content:center; font-size:2rem; font-weight:700; margin-bottom:14px; }
+    .user-info h2 { font-size:1.1rem; margin-bottom:4px; }
+    .user-info p { color:var(--text-muted); font-size:0.85rem; }
+    .role-badge { display:inline-flex; align-items:center; gap:5px; background:rgba(123,31,162,0.2); border:1px solid rgba(123,31,162,0.35); color:#ce93d8; padding:4px 12px; border-radius:16px; font-size:0.75rem; font-weight:700; margin-top:6px; }
+    @media(max-width:520px){ .form-row { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+<nav class="admin-nav">
+  <div class="brand">🍕 FOOD BUDDY'S</div>
+  <button class="btn-logout" onclick="logout()">Logout</button>
+</nav>
+<div class="page">
+  <div class="container">
+    <h1 class="page-title">👤 Admin Profile</h1>
+    <p class="page-sub">Your admin account settings</p>
+    <div class="card" style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
+      <div class="avatar" id="av">A</div>
+      <div class="user-info">
+        <h2 id="uName">Loading…</h2>
+        <p id="uEmail">—</p>
+        <div class="role-badge">👑 Administrator</div>
+      </div>
+    </div>
+    <div class="card">
+      <p class="sec-title">Update Profile</p>
+      <div class="form-row">
+        <div class="input-group"><label>Full Name</label><input type="text" id="pName" placeholder="Your name"></div>
+        <div class="input-group"><label>Email (read-only)</label><input type="email" id="pEmail" disabled style="opacity:0.6;"></div>
+      </div>
+      <div class="input-group"><label>Phone</label><input type="tel" id="pPhone" placeholder="+91 98765 43210"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn-back" onclick="location.href='/admin/dashboard'">← Dashboard</button>
+        <button class="btn-save" onclick="saveProfile()">Save Changes</button>
+      </div>
+    </div>
+    <div class="card">
+      <p class="sec-title">Change Password</p>
+      <div class="input-group"><label>Current Password</label><input type="password" id="curPass" placeholder="Enter current password"></div>
+      <div class="form-row">
+        <div class="input-group"><label>New Password</label><input type="password" id="newPass" placeholder="Min 6 characters"></div>
+        <div class="input-group"><label>Confirm</label><input type="password" id="cfmPass" placeholder="Re-enter new password"></div>
+      </div>
+      <button class="btn-save" onclick="changePass()">Update Password</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="/static/js/api.js"></script>
+<script>
+function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+
+async function init(){
+  const token=getToken(),user=JSON.parse(localStorage.getItem('user')||'{}');
+  if(!token||user.role!=='admin'){location.href='/login';return;}
+  try{
+    const r=await getProfile();
+    if(r.success&&r.user){
+      const u=r.user;
+      document.getElementById('uName').textContent=u.name||'Admin';
+      document.getElementById('uEmail').textContent=u.email||'—';
+      document.getElementById('av').textContent=(u.name||'A').charAt(0).toUpperCase();
+      document.getElementById('pName').value=u.name||'';
+      document.getElementById('pEmail').value=u.email||'';
+      document.getElementById('pPhone').value=u.phone||'';
+    }
+  }catch(e){showToast('❌ Failed to load profile');}
+}
+
+async function saveProfile(){
+  const name=document.getElementById('pName').value.trim();
+  const phone=document.getElementById('pPhone').value.trim();
+  if(!name){showToast('⚠️ Name is required');return;}
+  const r=await fetch('/api/users/profile',{method:'PUT',headers:{'Content-Type':'application/json','Authorization':'Bearer '+getToken()},body:JSON.stringify({name,phone})});
+  const d=await r.json();
+  if(d.success){showToast('✅ Profile updated!');document.getElementById('uName').textContent=name;}
+  else showToast('❌ '+(d.error||'Failed'));
+}
+
+async function changePass(){
+  const cur=document.getElementById('curPass').value;
+  const nw=document.getElementById('newPass').value;
+  const cf=document.getElementById('cfmPass').value;
+  if(!cur||!nw||!cf){showToast('⚠️ All fields required');return;}
+  if(nw!==cf){showToast('⚠️ Passwords do not match');return;}
+  if(nw.length<6){showToast('⚠️ Min 6 characters');return;}
+  const r=await fetch('/api/users/password',{method:'PUT',headers:{'Content-Type':'application/json','Authorization':'Bearer '+getToken()},body:JSON.stringify({old_password:cur,new_password:nw})});
+  const d=await r.json();
+  if(d.success){showToast('✅ Password changed!');['curPass','newPass','cfmPass'].forEach(i=>document.getElementById(i).value='');}
+  else showToast('❌ '+(d.error||'Wrong password'));
+}
+
+function logout(){clearToken();localStorage.removeItem('user');location.href='/login';}
+init();
+</script>
+</body>
+</html>

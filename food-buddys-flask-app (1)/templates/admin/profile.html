@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Profile – FOOD BUDDY'S</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Pacifico&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/styles.css"/>
+  <style>
+    body { background:var(--bg); }
+    .admin-nav {
+      background:rgba(20,20,20,0.95); backdrop-filter:blur(10px);
+      border-bottom:1px solid rgba(255,255,255,0.08);
+      padding:16px 24px; display:flex; justify-content:space-between; align-items:center;
+    }
+    .admin-nav h1 { font-family:var(--font-logo); color:var(--orange); font-size:1.6rem; cursor:pointer; }
+    .admin-nav .nav-right { display:flex; align-items:center; gap:20px; }
+    .btn-back { background:rgba(255,255,255,0.05); color:white; padding:8px 20px; border-radius:25px; font-size:0.85rem; border:none; cursor:pointer; }
+
+    .profile-container { max-width:800px; margin:40px auto; padding:0 24px 100px; }
+    .profile-card { background:var(--dark-card); border:1px solid rgba(255,255,255,0.06); border-radius:var(--radius); padding:40px; }
+    .profile-header { text-align:center; margin-bottom:40px; }
+    .admin-avatar { width:120px; height:120px; border-radius:50%; background:var(--orange); margin:0 auto 20px; display:flex; align-items:center; justify-content:center; font-size:4rem; }
+    .admin-role { display:inline-block; background:rgba(255,87,34,0.15); color:var(--orange); padding:6px 16px; border-radius:20px; font-size:0.85rem; font-weight:600; }
+
+    .section-title { font-size:1.3rem; margin-bottom:20px; padding-bottom:12px; border-bottom:1px solid rgba(255,255,255,0.05); }
+    .info-row { display:flex; justify-content:space-between; padding:16px 0; border-bottom:1px solid rgba(255,255,255,0.05); }
+    .info-row:last-child { border-bottom:none; }
+    .info-label { color:var(--text-muted); font-size:0.9rem; }
+    .info-value { font-weight:600; }
+
+    .btn-primary { background:var(--orange); color:white; padding:12px 32px; border-radius:10px; border:none; font-weight:600; cursor:pointer; margin-top:24px; }
+  </style>
+</head>
+<body>
+
+<div class="admin-nav">
+  <h1 onclick="location.href='/admin/dashboard'">🍕 FOOD BUDDY'S Admin</h1>
+  <div class="nav-right">
+    <button class="btn-back" onclick="location.href='/admin/dashboard'">← Back to Dashboard</button>
+  </div>
+</div>
+
+<div class="profile-container">
+  <div class="profile-card">
+    <div class="profile-header">
+      <div class="admin-avatar" id="adminAvatar">👤</div>
+      <h2 style="margin-bottom:8px;" id="adminName">Admin User</h2>
+      <span class="admin-role">ADMINISTRATOR</span>
+    </div>
+
+    <h3 class="section-title">Account Information</h3>
+    <div class="info-row">
+      <span class="info-label">Email Address</span>
+      <span class="info-value" id="adminEmail">admin@foodbuddys.com</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Account Type</span>
+      <span class="info-value">Administrator</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Member Since</span>
+      <span class="info-value" id="memberSince">January 2025</span>
+    </div>
+
+    <h3 class="section-title" style="margin-top:32px;">Change Password</h3>
+    <div class="input-group">
+      <label>Current Password</label>
+      <input type="password" id="currentPassword" placeholder="Enter current password">
+    </div>
+    <div class="input-group">
+      <label>New Password</label>
+      <input type="password" id="newPassword" placeholder="Min 6 characters">
+    </div>
+    <div class="input-group">
+      <label>Confirm New Password</label>
+      <input type="password" id="confirmPassword" placeholder="Re-enter new password">
+    </div>
+    <button class="btn-primary" onclick="changePassword()">Update Password</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/static/js/api.js"></script>
+<script>
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+async function loadProfile() {
+  const token = getToken();
+  const user = JSON.parse(localStorage.getItem('user') || '{}');
+  
+  if (!token || user.role !== 'admin') {
+    window.location.href = '/login';
+    return;
+  }
+
+  document.getElementById('adminName').textContent = user.name || 'Admin User';
+  document.getElementById('adminEmail').textContent = user.email || 'admin@foodbuddys.com';
+  
+  const initial = (user.name || 'A').charAt(0).toUpperCase();
+  document.getElementById('adminAvatar').textContent = initial;
+}
+
+async function changePassword() {
+  const current = document.getElementById('currentPassword').value;
+  const newPass = document.getElementById('newPassword').value;
+  const confirm = document.getElementById('confirmPassword').value;
+
+  if (!current || !newPass || !confirm) {
+    showToast('⚠️ All fields are required');
+    return;
+  }
+
+  if (newPass !== confirm) {
+    showToast('⚠️ Passwords do not match');
+    return;
+  }
+
+  if (newPass.length < 6) {
+    showToast('⚠️ Password must be at least 6 characters');
+    return;
+  }
+
+  try {
+    const result = await fetch('http://localhost:5000/api/users/password', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + getToken()
+      },
+      body: JSON.stringify({ 
+        old_password: current, 
+        new_password: newPass 
+      })
+    });
+    
+    const data = await result.json();
+    
+    if (data.success) {
+      showToast('✅ Password changed successfully');
+      document.getElementById('currentPassword').value = '';
+      document.getElementById('newPassword').value = '';
+      document.getElementById('confirmPassword').value = '';
+    } else {
+      showToast('❌ ' + (data.error || 'Failed to change password'));
+    }
+  } catch (error) {
+    showToast('❌ Error changing password');
+  }
+}
+
+loadProfile();
+</script>
+</body>
+</html>

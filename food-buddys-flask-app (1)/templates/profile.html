@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Profile – FOOD BUDDY'S</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Pacifico&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/styles.css"/>
+  <style>
+    .page-wrap { padding-top:80px; min-height:100vh; background:var(--bg); }
+    .profile-container { max-width:1000px; margin:0 auto; padding:40px 24px 100px; }
+    .profile-header { margin-bottom:32px; }
+    .profile-header h1 { font-size:2.2rem; margin-bottom:8px; }
+    .profile-header p { color:var(--text-muted); }
+
+    .profile-content { display:grid; grid-template-columns:280px 1fr; gap:32px; }
+    
+    .profile-sidebar { background:var(--dark-card); border:1px solid rgba(255,255,255,0.06); border-radius:var(--radius); padding:24px; height:fit-content; }
+    .profile-avatar { width:100px; height:100px; border-radius:50%; background:var(--orange); margin:0 auto 16px; display:flex; align-items:center; justify-content:center; font-size:3rem; }
+    .profile-name { text-align:center; font-size:1.2rem; font-weight:600; margin-bottom:24px; }
+    .sidebar-menu { list-style:none; padding:0; margin:0; }
+    .sidebar-menu li { margin-bottom:8px; }
+    .sidebar-menu a {
+      display:block; padding:12px 16px; border-radius:10px;
+      color:var(--text-muted); transition:all 0.2s;
+      font-size:0.95rem; font-weight:500;
+    }
+    .sidebar-menu a:hover, .sidebar-menu a.active {
+      background:rgba(255,87,34,0.1); color:var(--orange);
+    }
+
+    .profile-main { background:var(--dark-card); border:1px solid rgba(255,255,255,0.06); border-radius:var(--radius); padding:32px; }
+    .section-title { font-size:1.4rem; margin-bottom:24px; padding-bottom:16px; border-bottom:1px solid rgba(255,255,255,0.05); }
+    
+    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:24px; }
+    .form-group-full { grid-column:1 / -1; }
+    
+    .btn-save { background:var(--orange); color:white; padding:12px 32px; border-radius:10px; border:none; font-weight:600; cursor:pointer; }
+    .btn-save:hover { background:var(--orange-dark); }
+    .btn-secondary { background:rgba(255,255,255,0.05); color:white; padding:12px 32px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); cursor:pointer; margin-left:12px; }
+    
+    .order-item { 
+      padding:20px; margin-bottom:16px; 
+      background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.05); 
+      border-radius:12px; display:grid; grid-template-columns:1fr auto; gap:20px; align-items:center;
+    }
+    .order-info h4 { font-size:1rem; margin-bottom:6px; }
+    .order-info p { font-size:0.85rem; color:var(--text-muted); }
+    .order-status { 
+      padding:8px 20px; border-radius:20px; font-size:0.85rem; font-weight:600;
+      background:rgba(76,175,80,0.15); color:#4CAF50;
+    }
+    .order-status.pending { background:rgba(255,152,0,0.15); color:#FF9800; }
+
+    @media(max-width:800px){ .profile-content { grid-template-columns:1fr; } }
+    @media(max-width:600px){ .form-grid { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="logo" onclick="location.href='/home'" style="cursor:pointer;">
+    <span style="font-family:var(--font-logo);color:var(--orange);font-size:1.4rem;">FOOD BUDDY'S</span>
+  </div>
+  <div class="nav-links">
+    <a href="/home">Menu</a>
+    <a href="/cart">Cart</a>
+    <a href="/profile" class="active">Profile</a>
+    <button class="nav-cart" onclick="location.href='/cart'">
+      🛒 Cart <span class="badge" id="navBadge">0</span>
+    </button>
+  </div>
+</nav>
+
+<div class="page-wrap">
+  <div class="profile-container">
+    <div class="profile-header">
+      <h1>👤 My Profile</h1>
+      <p>Manage your account settings and preferences</p>
+    </div>
+
+    <div class="profile-content">
+      <div class="profile-sidebar">
+        <div class="profile-avatar" id="userAvatar">👤</div>
+        <div class="profile-name" id="userName">Loading...</div>
+        <ul class="sidebar-menu">
+          <li><a href="#" class="active" onclick="showSection('info'); return false;">Personal Info</a></li>
+          <li><a href="#" onclick="showSection('password'); return false;">Change Password</a></li>
+          <li><a href="#" onclick="showSection('orders'); return false;">Order History</a></li>
+          <li><a href="#" onclick="logout(); return false;" style="color:#f44336;">Logout</a></li>
+        </ul>
+      </div>
+
+      <div class="profile-main">
+        <div id="sectionInfo">
+          <h2 class="section-title">Personal Information</h2>
+          <div class="form-grid">
+            <div class="input-group">
+              <label>Full Name</label>
+              <input type="text" id="profileName" placeholder="Your name">
+            </div>
+            <div class="input-group">
+              <label>Email Address</label>
+              <input type="email" id="profileEmail" placeholder="Your email" disabled style="opacity:0.6;">
+            </div>
+            <div class="input-group form-group-full">
+              <label>Phone Number</label>
+              <input type="tel" id="profilePhone" placeholder="+91 98765 43210">
+            </div>
+          </div>
+          <button class="btn-save" onclick="updateProfile()">Save Changes</button>
+        </div>
+
+        <div id="sectionPassword" style="display:none;">
+          <h2 class="section-title">Change Password</h2>
+          <div class="form-grid">
+            <div class="input-group form-group-full">
+              <label>Current Password</label>
+              <input type="password" id="currentPassword" placeholder="Enter current password">
+            </div>
+            <div class="input-group">
+              <label>New Password</label>
+              <input type="password" id="newPassword" placeholder="Min 6 characters">
+            </div>
+            <div class="input-group">
+              <label>Confirm New Password</label>
+              <input type="password" id="confirmPassword" placeholder="Re-enter new password">
+            </div>
+          </div>
+          <button class="btn-save" onclick="changePassword()">Update Password</button>
+        </div>
+
+        <div id="sectionOrders" style="display:none;">
+          <h2 class="section-title">Order History</h2>
+          <div id="ordersList">
+            <p style="text-align:center; color:var(--text-muted); padding:40px 20px;">Loading orders...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-col"><h4>FOOD BUDDY'S</h4><a href="#">About Us</a></div>
+    <div class="footer-col"><h4>Support</h4><a href="/contact">Contact Us</a></div>
+    <div class="footer-col"><h4>Follow Us</h4><a href="#">Instagram</a></div>
+  </div>
+  <div class="footer-bottom">© 2025 FOOD BUDDY'S</div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script src="/static/js/api.js"></script>
+<script>
+let userData = null;
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function showSection(section) {
+  document.querySelectorAll('.sidebar-menu a').forEach(a => a.classList.remove('active'));
+  event.target.classList.add('active');
+  
+  document.getElementById('sectionInfo').style.display = 'none';
+  document.getElementById('sectionPassword').style.display = 'none';
+  document.getElementById('sectionOrders').style.display = 'none';
+  
+  if (section === 'info') {
+    document.getElementById('sectionInfo').style.display = 'block';
+  } else if (section === 'password') {
+    document.getElementById('sectionPassword').style.display = 'block';
+  } else if (section === 'orders') {
+    document.getElementById('sectionOrders').style.display = 'block';
+    loadOrders();
+  }
+}
+
+async function loadProfile() {
+  const token = getToken();
+  if (!token) {
+    window.location.href = '/login';
+    return;
+  }
+
+  try {
+    const result = await getProfile();
+    if (result.success && result.user) {
+      userData = result.user;
+      document.getElementById('userName').textContent = userData.name || 'User';
+      document.getElementById('profileName').value = userData.name || '';
+      document.getElementById('profileEmail').value = userData.email || '';
+      document.getElementById('profilePhone').value = userData.phone || '';
+      
+      const initial = (userData.name || 'U').charAt(0).toUpperCase();
+      document.getElementById('userAvatar').textContent = initial;
+    }
+  } catch (error) {
+    showToast('❌ Failed to load profile');
+  }
+
+  updateNavBadge();
+}
+
+async function updateProfile() {
+  const name = document.getElementById('profileName').value.trim();
+  const phone = document.getElementById('profilePhone').value.trim();
+
+  if (!name) {
+    showToast('⚠️ Name is required');
+    return;
+  }
+
+  try {
+    const result = await fetch('http://localhost:5000/api/users/profile', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + getToken()
+      },
+      body: JSON.stringify({ name, phone })
+    });
+    
+    const data = await result.json();
+    
+    if (data.success) {
+      showToast('✅ Profile updated successfully');
+      loadProfile();
+    } else {
+      showToast('❌ Failed to update profile');
+    }
+  } catch (error) {
+    showToast('❌ Error updating profile');
+  }
+}
+
+async function changePassword() {
+  const current = document.getElementById('currentPassword').value;
+  const newPass = document.getElementById('newPassword').value;
+  const confirm = document.getElementById('confirmPassword').value;
+
+  if (!current || !newPass || !confirm) {
+    showToast('⚠️ All fields are required');
+    return;
+  }
+
+  if (newPass !== confirm) {
+    showToast('⚠️ Passwords do not match');
+    return;
+  }
+
+  if (newPass.length < 6) {
+    showToast('⚠️ Password must be at least 6 characters');
+    return;
+  }
+
+  try {
+    const result = await fetch('http://localhost:5000/api/users/password', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + getToken()
+      },
+      body: JSON.stringify({ 
+        old_password: current, 
+        new_password: newPass 
+      })
+    });
+    
+    const data = await result.json();
+    
+    if (data.success) {
+      showToast('✅ Password changed successfully');
+      document.getElementById('currentPassword').value = '';
+      document.getElementById('newPassword').value = '';
+      document.getElementById('confirmPassword').value = '';
+    } else {
+      showToast('❌ ' + (data.error || 'Failed to change password'));
+    }
+  } catch (error) {
+    showToast('❌ Error changing password');
+  }
+}
+
+async function loadOrders() {
+  try {
+    const result = await getOrders();
+    const container = document.getElementById('ordersList');
+    
+    if (result.success && result.orders && result.orders.length > 0) {
+      container.innerHTML = result.orders.map(order => `
+        <div class="order-item">
+          <div class="order-info">
+            <h4>Order #${order._id.substr(-8)}</h4>
+            <p>${order.items.length} items • ₹${order.total_amount} • ${new Date(order.created_at).toLocaleDateString()}</p>
+          </div>
+          <div class="order-status ${order.status}">
+            ${order.status.toUpperCase()}
+          </div>
+        </div>
+      `).join('');
+    } else {
+      container.innerHTML = '<p style="text-align:center; color:var(--text-muted); padding:40px 20px;">No orders yet</p>';
+    }
+  } catch (error) {
+    document.getElementById('ordersList').innerHTML = '<p style="text-align:center; color:var(--text-muted); padding:40px 20px;">Failed to load orders</p>';
+  }
+}
+
+async function updateNavBadge() {
+  try {
+    const result = await getCart();
+    if (result.success && result.cart && result.cart.items) {
+      const count = result.cart.items.reduce((s, i) => s + i.quantity, 0);
+      document.getElementById('navBadge').textContent = count;
+    }
+  } catch (error) {
+    document.getElementById('navBadge').textContent = '0';
+  }
+}
+
+function logout() {
+  clearToken();
+  localStorage.removeItem('user');
+  window.location.href = '/login';
+}
+
+loadProfile();
+</script>
+</body>
+</html>

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Profile – FOOD BUDDY'S</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Pacifico&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/styles.css"/>
+  <style>
+    .page-wrap { padding-top:56px; min-height:100vh; }
+    .profile-container { max-width:960px; margin:0 auto; padding:24px 16px 80px; }
+    .page-title { font-size:clamp(1.3rem,4vw,1.8rem); margin-bottom:4px; }
+    .page-sub { color:var(--text-muted); font-size:0.88rem; margin-bottom:24px; }
+
+    /* Tab nav */
+    .tab-nav { display:flex; gap:4px; background:rgba(255,255,255,0.04); border-radius:12px; padding:4px; margin-bottom:24px; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+    .tab-nav::-webkit-scrollbar { display:none; }
+    .tab-btn { padding:10px 18px; border-radius:9px; font-weight:600; font-size:0.85rem; color:var(--text-muted); background:none; border:none; cursor:pointer; transition:all 0.2s; white-space:nowrap; flex-shrink:0; }
+    .tab-btn.active { background:var(--orange); color:white; }
+
+    /* User card */
+    .user-card { background:var(--dark-card); border:1px solid rgba(255,255,255,0.06); border-radius:var(--radius); padding:24px; margin-bottom:20px; display:flex; align-items:center; gap:20px; }
+    .avatar { width:64px; height:64px; border-radius:50%; background:var(--orange); display:flex; align-items:center; justify-content:center; font-size:1.8rem; font-weight:700; flex-shrink:0; }
+    .user-meta h2 { font-size:1.1rem; margin-bottom:4px; }
+    .user-meta p { color:var(--text-muted); font-size:0.85rem; }
+
+    .section-card { background:var(--dark-card); border:1px solid rgba(255,255,255,0.06); border-radius:var(--radius); padding:24px; }
+    .sec-title { font-size:1rem; font-weight:700; margin-bottom:20px; padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.06); }
+
+    .form-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .btn-save { background:var(--orange); color:white; padding:12px 28px; border-radius:10px; font-weight:600; font-size:0.9rem; border:none; cursor:pointer; transition:all 0.2s; }
+    .btn-save:hover { background:var(--orange-dark); }
+    .btn-logout { background:rgba(244,67,54,0.12); color:#f44336; padding:12px 28px; border-radius:10px; font-weight:600; font-size:0.9rem; border:1px solid rgba(244,67,54,0.2); cursor:pointer; margin-left:10px; }
+    .btn-logout:hover { background:rgba(244,67,54,0.2); }
+
+    .order-card { background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); border-radius:12px; padding:16px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; }
+    .order-card h4 { font-size:0.9rem; font-weight:600; margin-bottom:4px; }
+    .order-card p { font-size:0.8rem; color:var(--text-muted); }
+    .status-badge { padding:5px 14px; border-radius:20px; font-size:0.78rem; font-weight:700; }
+    .status-badge.pending { background:rgba(255,152,0,0.15); color:#FF9800; }
+    .status-badge.delivered { background:rgba(76,175,80,0.15); color:#4CAF50; }
+    .status-badge.confirmed { background:rgba(33,150,243,0.15); color:#2196f3; }
+    .status-badge.cancelled { background:rgba(244,67,54,0.15); color:#f44336; }
+
+    @media(max-width:520px) { .form-row { grid-template-columns:1fr; } .user-card { flex-direction:column; text-align:center; } }
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <div class="logo" onclick="location.href='/home'">FOOD BUDDY'S</div>
+  <div class="nav-links">
+    <a href="/home">Menu</a>
+    <a href="/cart">Cart</a>
+    <a href="/profile" class="active">Profile</a>
+    <a href="/contact">Contact</a>
+    <button class="nav-cart" onclick="location.href='/cart'">🛒 Cart <span class="badge" id="navBadge">0</span></button>
+  </div>
+</nav>
+<nav class="bottom-nav">
+  <a href="/home"><span class="bnav-icon">🍕</span>Menu</a>
+  <a href="/cart"><span class="bnav-icon">🛒</span>Cart</a>
+  <a href="/profile" class="active"><span class="bnav-icon">👤</span>Profile</a>
+  <a href="/contact"><span class="bnav-icon">📞</span>Contact</a>
+</nav>
+
+<div class="page-wrap">
+  <div class="profile-container">
+    <h1 class="page-title">👤 My Profile</h1>
+    <p class="page-sub">Manage your account</p>
+
+    <div class="user-card">
+      <div class="avatar" id="userAvatar">U</div>
+      <div class="user-meta">
+        <h2 id="userName">Loading…</h2>
+        <p id="userEmail">—</p>
+      </div>
+    </div>
+
+    <div class="tab-nav">
+      <button class="tab-btn active" onclick="showTab('info',this)">Personal Info</button>
+      <button class="tab-btn" onclick="showTab('password',this)">Change Password</button>
+      <button class="tab-btn" onclick="showTab('orders',this)">Order History</button>
+    </div>
+
+    <!-- Personal Info -->
+    <div id="tabInfo" class="section-card">
+      <p class="sec-title">Personal Information</p>
+      <div class="form-row">
+        <div class="input-group"><label>Full Name</label><input type="text" id="pName" placeholder="Your name"></div>
+        <div class="input-group"><label>Email (read-only)</label><input type="email" id="pEmail" disabled style="opacity:0.6;"></div>
+      </div>
+      <div class="input-group"><label>Phone Number</label><input type="tel" id="pPhone" placeholder="+91 98765 43210"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:4px;">
+        <button class="btn-save" onclick="saveProfile()">Save Changes</button>
+        <button class="btn-logout" onclick="logout()">Logout</button>
+      </div>
+    </div>
+
+    <!-- Change Password -->
+    <div id="tabPassword" class="section-card" style="display:none;">
+      <p class="sec-title">Change Password</p>
+      <div class="input-group"><label>Current Password</label><input type="password" id="curPass" placeholder="Enter current password"></div>
+      <div class="form-row">
+        <div class="input-group"><label>New Password</label><input type="password" id="newPass" placeholder="Min 6 characters"></div>
+        <div class="input-group"><label>Confirm New Password</label><input type="password" id="cfmPass" placeholder="Re-enter new password"></div>
+      </div>
+      <button class="btn-save" onclick="changePass()">Update Password</button>
+    </div>
+
+    <!-- Order History -->
+    <div id="tabOrders" class="section-card" style="display:none;">
+      <p class="sec-title">Order History</p>
+      <div id="ordersList"><p style="text-align:center;color:var(--text-muted);padding:30px;">Loading orders…</p></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-col"><h4>FOOD BUDDY'S</h4><a href="#">About Us</a></div>
+    <div class="footer-col"><h4>Support</h4><a href="/contact">Contact Us</a></div>
+    <div class="footer-col"><h4>Follow Us</h4><a href="#">Instagram</a></div>
+  </div>
+  <div class="footer-bottom">© 2025 FOOD BUDDY'S</div>
+</footer>
+<div class="toast" id="toast"></div>
+<script src="/static/js/api.js"></script>
+<script>
+function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+
+function showTab(id,btn){
+  ['Info','Password','Orders'].forEach(n=>document.getElementById('tab'+n).style.display='none');
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab'+id.charAt(0).toUpperCase()+id.slice(1)).style.display='block';
+  btn.classList.add('active');
+  if(id==='orders')loadOrders();
+}
+
+async function init(){
+  if(!getToken()){location.href='/login';return;}
+  try{
+    const r=await getProfile();
+    if(r.success&&r.user){
+      const u=r.user;
+      document.getElementById('userName').textContent=u.name||'User';
+      document.getElementById('userEmail').textContent=u.email||'';
+      document.getElementById('userAvatar').textContent=(u.name||'U').charAt(0).toUpperCase();
+      document.getElementById('pName').value=u.name||'';
+      document.getElementById('pEmail').value=u.email||'';
+      document.getElementById('pPhone').value=u.phone||'';
+    }
+  }catch(e){showToast('❌ Failed to load profile');}
+  try{const r=await getCart();if(r.success&&r.cart)document.getElementById('navBadge').textContent=r.cart.items.reduce((s,i)=>s+i.quantity,0);}catch(e){}
+}
+
+async function saveProfile(){
+  const name=document.getElementById('pName').value.trim();
+  const phone=document.getElementById('pPhone').value.trim();
+  if(!name){showToast('⚠️ Name is required');return;}
+  try{
+    const r=await fetch('/api/users/profile',{method:'PUT',headers:{'Content-Type':'application/json','Authorization':'Bearer '+getToken()},body:JSON.stringify({name,phone})});
+    const d=await r.json();
+    if(d.success){showToast('✅ Profile updated!');document.getElementById('userName').textContent=name;}
+    else showToast('❌ '+(d.error||'Failed to update'));
+  }catch(e){showToast('❌ Error updating profile');}
+}
+
+async function changePass(){
+  const cur=document.getElementById('curPass').value;
+  const nw=document.getElementById('newPass').value;
+  const cf=document.getElementById('cfmPass').value;
+  if(!cur||!nw||!cf){showToast('⚠️ All fields required');return;}
+  if(nw!==cf){showToast('⚠️ Passwords do not match');return;}
+  if(nw.length<6){showToast('⚠️ Min 6 characters');return;}
+  try{
+    const r=await fetch('/api/users/password',{method:'PUT',headers:{'Content-Type':'application/json','Authorization':'Bearer '+getToken()},body:JSON.stringify({old_password:cur,new_password:nw})});
+    const d=await r.json();
+    if(d.success){showToast('✅ Password changed!');['curPass','newPass','cfmPass'].forEach(id=>document.getElementById(id).value='');}
+    else showToast('❌ '+(d.error||'Wrong current password'));
+  }catch(e){showToast('❌ Error changing password');}
+}
+
+async function loadOrders(){
+  try{
+    const r=await getOrders();
+    const c=document.getElementById('ordersList');
+    if(r.success&&r.orders&&r.orders.length){
+      c.innerHTML=r.orders.slice().reverse().map(o=>`
+        <div class="order-card">
+          <div><h4>Order #${o._id.slice(-8).toUpperCase()}</h4><p>${(o.items||[]).length} item(s) · ₹${o.total_amount} · ${new Date(o.created_at).toLocaleDateString('en-IN')}</p></div>
+          <span class="status-badge ${o.status||'pending'}">${(o.status||'PENDING').toUpperCase()}</span>
+        </div>`).join('');
+    }else{c.innerHTML='<p style="text-align:center;color:var(--text-muted);padding:30px;">No orders yet</p>';}
+  }catch(e){document.getElementById('ordersList').innerHTML='<p style="text-align:center;color:var(--text-muted);">Failed to load orders</p>';}
+}
+
+function logout(){clearToken();localStorage.removeItem('user');location.href='/login';}
+init();
+</script>
+</body>
+</html>

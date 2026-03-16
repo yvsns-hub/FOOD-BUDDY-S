@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>UPI Payment – FOOD BUDDY'S</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Pacifico&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/styles.css"/>
+  <style>
+    body { min-height:100vh; display:flex; align-items:center; justify-content:center; background:var(--bg); padding:20px; }
+    .payment-card { background:var(--dark-card); border:1px solid rgba(255,255,255,0.08); border-radius:24px; padding:clamp(24px,5vw,40px); max-width:440px; width:100%; }
+    h1 { font-size:clamp(1.3rem,4vw,1.7rem); margin-bottom:6px; }
+    .sub { color:var(--text-muted); font-size:0.88rem; margin-bottom:20px; }
+    .amount-banner { background:rgba(255,87,34,0.12); border:2px solid var(--orange); border-radius:12px; padding:16px; text-align:center; margin:16px 0; }
+    .amount-banner .label { font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; }
+    .amount-banner .amount { font-size:2rem; font-weight:800; color:var(--orange); }
+    .qr-wrap { background:white; padding:20px; border-radius:16px; text-align:center; margin:16px 0; }
+    .qr-wrap img { max-width:200px; width:100%; height:auto; }
+    .upi-id { background:rgba(255,255,255,0.05); border-radius:10px; padding:12px 16px; font-size:0.9rem; font-weight:600; text-align:center; margin-bottom:16px; word-break:break-all; }
+    .steps { background:rgba(255,255,255,0.03); border-radius:12px; padding:14px 18px; margin-bottom:20px; }
+    .step { display:flex; align-items:center; gap:10px; font-size:0.83rem; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.05); }
+    .step:last-child { border:none; }
+    .btn-confirm { width:100%; background:#4CAF50; color:white; padding:16px; border-radius:12px; font-weight:700; font-size:1rem; margin-bottom:10px; transition:all 0.3s; }
+    .btn-confirm:hover { background:#388E3C; }
+    .btn-back { width:100%; background:rgba(255,255,255,0.06); color:white; padding:13px; border-radius:12px; font-weight:600; font-size:0.9rem; border:1px solid rgba(255,255,255,0.1); }
+  </style>
+</head>
+<body>
+  <div class="payment-card">
+    <h1>📱 UPI Payment</h1>
+    <p class="sub">Scan the QR code or use the UPI ID below</p>
+    <div class="amount-banner">
+      <div class="label">Amount to Pay</div>
+      <div class="amount" id="totalAmount">₹ 0</div>
+    </div>
+    <div class="qr-wrap">
+      <img id="qrImage" src="/api/admin/upi-qr" alt="UPI QR Code">
+    </div>
+    <p style="font-size:0.78rem;color:var(--text-muted);text-align:center;margin-bottom:8px;">UPI ID</p>
+    <div class="upi-id" id="upiId">Loading UPI ID…</div>
+    <div class="steps">
+      <div class="step">📱 Open GPay / PhonePe / Paytm</div>
+      <div class="step">📷 Scan QR code or use UPI ID</div>
+      <div class="step" style="color:var(--orange);">💰 Pay <span id="amountText">₹0</span></div>
+      <div class="step">✅ Come back and confirm below</div>
+    </div>
+    <button class="btn-confirm" onclick="confirmPayment()">✅ I Have Paid</button>
+    <button class="btn-back" onclick="history.back()">← Go Back</button>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="/static/js/api.js"></script>
+  <script>
+  function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);}
+
+  async function loadDetails(){
+    const params=new URLSearchParams(window.location.search);
+    const amount=params.get('amount')||localStorage.getItem('cartTotal')||'0';
+    document.getElementById('totalAmount').textContent='₹ '+amount;
+    document.getElementById('amountText').textContent='₹'+amount;
+    try{
+      const r=await fetch('/api/admin/upi-details',{headers:{'Authorization':'Bearer '+getToken()}});
+      const d=await r.json();
+      if(d.success){
+        document.getElementById('upiId').textContent=d.upi_id||'UPI ID not configured';
+        document.getElementById('qrImage').src=`/api/admin/upi-qr?amount=${amount}`;
+      }
+    }catch(e){console.error('UPI details error',e);}
+  }
+
+  async function confirmPayment(){
+    const pending=localStorage.getItem('pendingOrder');
+    if(!pending){showToast('❌ No pending order found');location.href='/checkout';return;}
+    const orderData=JSON.parse(pending);
+    const btn=document.querySelector('.btn-confirm');
+    btn.disabled=true;btn.textContent='Confirming…';
+    try{
+      const r=await fetch('/api/orders/',{method:'POST',headers:{'Authorization':'Bearer '+getToken(),'Content-Type':'application/json'},
+        body:JSON.stringify({delivery_address:orderData.deliveryAddress,payment_method:'upi',fallback_items:orderData.items||[]})});
+      const d=await r.json();
+      if(d.success){
+        localStorage.removeItem('pendingOrder');
+        showToast('✅ Payment confirmed! Order placed!');
+        setTimeout(()=>location.href='/order-success?orderId='+d.order_id,1200);
+      }else{showToast('❌ '+(d.error||'Failed to create order'));btn.disabled=false;btn.textContent='✅ I Have Paid';}
+    }catch(e){showToast('❌ Error creating order');btn.disabled=false;btn.textContent='✅ I Have Paid';}
+  }
+
+  loadDetails();
+  </script>
+</body>
+</html>

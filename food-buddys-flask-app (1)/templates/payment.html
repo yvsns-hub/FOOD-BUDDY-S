@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment - FoodExpress</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <style>
+        .payment-container {
+            max-width: 800px;
+            margin: 40px auto;
+        }
+
+        .payment-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        .payment-method-card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 3px solid transparent;
+        }
+
+        .payment-method-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        }
+
+        .payment-method-card.selected {
+            border-color: #e74c3c;
+            background: #fff5f5;
+        }
+
+        .payment-icon {
+            font-size: 60px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .payment-method-card h3 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .payment-method-card p {
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+        }
+
+        .upi-section {
+            display: none;
+            margin-top: 30px;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .upi-section.active {
+            display: block;
+        }
+
+        .upi-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .upi-option {
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .upi-option:hover {
+            border-color: #e74c3c;
+            background: #fff5f5;
+        }
+
+        .upi-option.selected {
+            border-color: #e74c3c;
+            background: #fff5f5;
+        }
+
+        .upi-option img {
+            height: 40px;
+            margin-bottom: 10px;
+        }
+
+        .upi-option span {
+            display: block;
+            font-size: 14px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .upi-qr-section {
+            text-align: center;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .upi-qr-section.active {
+            display: block;
+        }
+
+        .qr-code {
+            width: 250px;
+            height: 250px;
+            margin: 20px auto;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .qr-code img {
+            width: 100%;
+            height: 100%;
+        }
+
+        .upi-id {
+            font-size: 18px;
+            font-weight: 600;
+            color: #e74c3c;
+            margin: 15px 0;
+        }
+
+        .order-details {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .order-details h3 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            color: #666;
+        }
+
+        .detail-row.total {
+            border-top: 2px solid #ddd;
+            padding-top: 12px;
+            margin-top: 12px;
+            font-weight: bold;
+            font-size: 18px;
+            color: #333;
+        }
+
+        .delivery-address {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .delivery-address h4 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .delivery-address p {
+            color: #666;
+            font-size: 14px;
+            margin: 5px 0;
+        }
+
+        .confirm-btn {
+            width: 100%;
+            padding: 15px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-top: 20px;
+        }
+
+        .confirm-btn:hover {
+            background: #c0392b;
+        }
+
+        .confirm-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #e74c3c;
+            text-decoration: none;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        .payment-note {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 4px;
+        }
+
+        .payment-note p {
+            margin: 0;
+            color: #856404;
+            font-size: 14px;
+        }
+
+        @media (max-width: 768px) {
+            .payment-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo" onclick="location.href={{ url_for('home')|tojson }}" style="cursor:pointer;">
+                FoodExpress
+            </div>
+            <div class="nav-links">
+                <a href="{{ url_for('home') }}" class="nav-link">Home</a>
+                <a href="{{ url_for('contact') }}" class="nav-link">Contact</a>
+                <button class="nav-cart" onclick="location.href={{ url_for('cart')|tojson }}">
+                    🛒 Cart <span class="cart-badge">0</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="payment-container">
+            <a href="{{ url_for('address') }}" class="back-link">← Back to Address</a>
+            
+            <div class="order-details">
+                <h3>Order Summary</h3>
+                
+                <div class="delivery-address" id="deliveryAddressDisplay"></div>
+                
+                <div id="orderItemsList"></div>
+                
+                <div class="detail-row total">
+                    <span>Total Amount:</span>
+                    <span id="totalAmount">₹0</span>
+                </div>
+            </div>
+
+            <h2 style="color: #333; margin-bottom: 20px;">Select Payment Method</h2>
+            
+            <div class="payment-grid">
+                <div class="payment-method-card" id="codCard" onclick="selectPaymentMethod('cod')">
+                    <div class="payment-icon">💵</div>
+                    <h3>Cash on Delivery</h3>
+                    <p>Pay when your order arrives</p>
+                </div>
+
+                <div class="payment-method-card" id="upiCard" onclick="selectPaymentMethod('upi')">
+                    <div class="payment-icon">📱</div>
+                    <h3>UPI Payment</h3>
+                    <p>Pay using UPI apps</p>
+                </div>
+            </div>
+
+            <div class="upi-section" id="upiSection">
+                <h3 style="margin-bottom: 20px; color: #333;">Choose UPI App</h3>
+                
+                <div class="upi-options">
+                    <div class="upi-option" onclick="selectUPIApp('gpay')">
+                        <div style="font-size: 40px;">🟢</div>
+                        <span>Google Pay</span>
+                    </div>
+                    <div class="upi-option" onclick="selectUPIApp('phonepe')">
+                        <div style="font-size: 40px;">🟣</div>
+                        <span>PhonePe</span>
+                    </div>
+                    <div class="upi-option" onclick="selectUPIApp('paytm')">
+                        <div style="font-size: 40px;">🔵</div>
+                        <span>Paytm</span>
+                    </div>
+                    <div class="upi-option" onclick="selectUPIApp('bhim')">
+                        <div style="font-size: 40px;">🟠</div>
+                        <span>BHIM UPI</span>
+                    </div>
+                </div>
+
+                <div class="upi-qr-section" id="upiQRSection">
+                    <h4 style="color: #333; margin-bottom: 10px;">Scan QR Code to Pay</h4>
+                    <div class="qr-code">
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=upi://pay?pa=foodexpress@upi&pn=FoodExpress&am=" id="qrCodeImg" alt="UPI QR Code">
+                    </div>
+                    <p class="upi-id">UPI ID: foodexpress@upi</p>
+                    <p style="color: #666; font-size: 14px;">Scan & pay ₹<span id="qrAmount">0</span></p>
+                    
+                    <div class="payment-note">
+                        <p><strong>Note:</strong> After successful payment, click "I have paid" button below to confirm your order.</p>
+                    </div>
+                </div>
+            </div>
+
+            <button class="confirm-btn" id="confirmBtn" onclick="confirmOrder()" disabled>
+                Select Payment Method
+            </button>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script src="{{ url_for('static', filename='data.js') }}"></script>
+    <script>
+        let selectedPaymentMethod = null;
+        let selectedUPIApp = null;
+
+        // Load order details
+        function loadOrderDetails() {
+            const cart = JSON.parse(localStorage.getItem('cart') || '[]');
+            const address = JSON.parse(localStorage.getItem('deliveryAddress') || 'null');
+
+            if (cart.length === 0 || !address) {
+                window.location.href = {{ url_for('home')|tojson }};
+                return;
+            }
+
+            // Display delivery address
+            const addressDiv = document.getElementById('deliveryAddressDisplay');
+            addressDiv.innerHTML = `
+                <h4>Delivery Address</h4>
+                <p><strong>${address.firstName} ${address.lastName}</strong></p>
+                <p>${address.address}${address.landmark ? ', ' + address.landmark : ''}</p>
+                <p>${address.city}, ${address.state} - ${address.pincode}</p>
+                <p>Phone: ${address.phone}</p>
+                ${address.instructions ? `<p style="font-style: italic;">Instructions: ${address.instructions}</p>` : ''}
+            `;
+
+            // Display order items
+            const orderItemsDiv = document.getElementById('orderItemsList');
+            const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            const deliveryFee = 40;
+            const total = subtotal + deliveryFee;
+
+            orderItemsDiv.innerHTML = `
+                ${cart.map(item => `
+                    <div class="detail-row">
+                        <span>${item.name} × ${item.quantity}</span>
+                        <span>₹${item.price * item.quantity}</span>
+                    </div>
+                `).join('')}
+                <div class="detail-row">
+                    <span>Delivery Fee:</span>
+                    <span>₹${deliveryFee}</span>
+                </div>
+            `;
+
+            document.getElementById('totalAmount').textContent = `₹${total}`;
+            
+            // Update QR code amount
+            document.getElementById('qrAmount').textContent = total;
+            const qrImg = document.getElementById('qrCodeImg');
+            qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=upi://pay?pa=foodexpress@upi&pn=FoodExpress&am=${total}`;
+        }
+
+        function selectPaymentMethod(method) {
+            selectedPaymentMethod = method;
+            
+            // Update UI
+            document.getElementById('codCard').classList.remove('selected');
+            document.getElementById('upiCard').classList.remove('selected');
+            document.getElementById('upiSection').classList.remove('active');
+            
+            if (method === 'cod') {
+                document.getElementById('codCard').classList.add('selected');
+                document.getElementById('confirmBtn').disabled = false;
+                document.getElementById('confirmBtn').textContent = 'Place Order (Cash on Delivery)';
+            } else if (method === 'upi') {
+                document.getElementById('upiCard').classList.add('selected');
+                document.getElementById('upiSection').classList.add('active');
+                document.getElementById('confirmBtn').disabled = true;
+                document.getElementById('confirmBtn').textContent = 'Select UPI App';
+            }
+        }
+
+        function selectUPIApp(app) {
+            selectedUPIApp = app;
+            
+            // Update UI
+            document.querySelectorAll('.upi-option').forEach(el => el.classList.remove('selected'));
+            event.currentTarget.classList.add('selected');
+            
+            // Show QR code section
+            document.getElementById('upiQRSection').classList.add('active');
+            document.getElementById('confirmBtn').disabled = false;
+            document.getElementById('confirmBtn').textContent = 'I have paid via UPI';
+        }
+
+        function confirmOrder() {
+            if (!selectedPaymentMethod) {
+                if (typeof showToast === 'function') {
+                    showToast('Please select a payment method');
+                }
+                return;
+            }
+
+            if (selectedPaymentMethod === 'upi' && !selectedUPIApp) {
+                if (typeof showToast === 'function') {
+                    showToast('Please select a UPI app');
+                }
+                return;
+            }
+
+            // Save order details
+            const cart = JSON.parse(localStorage.getItem('cart') || '[]');
+            const address = JSON.parse(localStorage.getItem('deliveryAddress') || 'null');
+            const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            const total = subtotal + 40;
+
+            const orderData = {
+                orderId: 'ORD' + Date.now(),
+                items: cart,
+                address: address,
+                paymentMethod: selectedPaymentMethod,
+                upiApp: selectedUPIApp,
+                total: total,
+                orderDate: new Date().toISOString()
+            };
+
+            // Save to localStorage
+            const orders = JSON.parse(localStorage.getItem('orders') || '[]');
+            orders.push(orderData);
+            localStorage.setItem('orders', JSON.stringify(orders));
+            localStorage.setItem('lastOrder', JSON.stringify(orderData));
+
+            // Clear cart
+            localStorage.removeItem('cart');
+            localStorage.removeItem('deliveryAddress');
+
+            // Redirect to success page
+            window.location.href = {{ url_for('order_success')|tojson }};
+        }
+
+        // Initialize
+        loadOrderDetails();
+        if (typeof updateNavBadge === 'function') {
+            updateNavBadge();
+        }
+    </script>
+</body>
+</html>
