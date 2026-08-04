@@ -116,3 +116,51 @@ class User:
     def is_admin(user_id):
         user = User.find_by_id(user_id)
         return user and user.get('role') == 'admin'
+    
+    @staticmethod
+    def add_address(user_id, address_data):
+        """Add delivery address to user's profile"""
+        try:
+            if isinstance(user_id, str):
+                user_id = ObjectId(user_id)
+            
+            result = users_collection.update_one(
+                {'_id': user_id},
+                {
+                    '$push': {'addresses': address_data},
+                    '$set': {'updated_at': datetime.utcnow()}
+                }
+            )
+            return result.modified_count > 0
+        except Exception as e:
+            print(f"Error adding address: {e}")
+            return False
+
+    @staticmethod
+    def remove_address(user_id, index):
+        """Remove delivery address by index"""
+        try:
+            if isinstance(user_id, str):
+                user_id = ObjectId(user_id)
+            
+            user = users_collection.find_one({'_id': user_id})
+            if not user:
+                return False
+            
+            addresses = user.get('addresses', [])
+            if 0 <= index < len(addresses):
+                addresses.pop(index)
+                result = users_collection.update_one(
+                    {'_id': user_id},
+                    {
+                        '$set': {
+                            'addresses': addresses,
+                            'updated_at': datetime.utcnow()
+                        }
+                    }
+                )
+                return result.modified_count > 0
+            return False
+        except Exception as e:
+            print(f"Error removing address: {e}")
+            return False

@@ -39,7 +39,7 @@ except Exception as e:
 print("\nTEST 2: Database Access")
 print("-" * 70)
 try:
-    db = client['foodbuddys']
+    db = client['MONGODB_URI']
     collections = db.list_collection_names()
     print(f"✅ Database 'foodbuddys' accessible")
     print(f"   Collections: {', '.join(collections) if collections else 'None'}")

@@ -1,6 +1,0 @@
-{
-    "livePreview.defaultPreviewPath": "/templates/splash.html",
-    "python.analysis.extraPaths": [
-        "./backend"
-    ]
-}
