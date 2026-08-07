@@ -83,6 +83,7 @@ def send_otp_email(email, otp):
 
         GMAIL_SENDER = os.getenv('GMAIL_SENDER', 'yvsns7035@gmail.com')
         GMAIL_APP_PASSWORD = os.getenv('GMAIL_APP_PASSWORD', 'ilmrxcghuvccbfdc')
+        clean_password = GMAIL_APP_PASSWORD.replace(" ", "").strip()
 
         message = MIMEMultipart("alternative")
         message["From"] = f"Food Buddy's <{GMAIL_SENDER}>"
@@ -121,13 +122,21 @@ def send_otp_email(email, otp):
 
         message.attach(MIMEText(html_body, "html"))
 
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
-            server.login(GMAIL_SENDER, GMAIL_APP_PASSWORD)
-            server.send_message(message)
+        # Try Port 587 (TLS) first (preferred on Render/Cloud hosts), then fallback to Port 465 (SSL)
+        try:
+            with smtplib.SMTP("smtp.gmail.com", 587, timeout=10) as server:
+                server.starttls()
+                server.login(GMAIL_SENDER, clean_password)
+                server.send_message(message)
+        except Exception as e_tls:
+            print(f"⚠️ Port 587 TLS attempt failed: {e_tls}. Retrying with Port 465 SSL...")
+            with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=10) as server:
+                server.login(GMAIL_SENDER, clean_password)
+                server.send_message(message)
 
         print(f"✅ Email sent successfully via Gmail SMTP to {email}!")
         return True
 
     except Exception as e:
-        print(f"⚠️ Failed to send email: {e}")
-        return True
+        print(f"❌ Failed to send email: {e}")
+        return False
