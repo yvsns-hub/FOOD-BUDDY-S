@@ -10,28 +10,16 @@ backend_path = os.path.join(os.path.dirname(__file__), 'backend')
 sys.path.insert(0, backend_path)
 
 # Import backend modules
-try:
-    from backend.config import config
-    from backend.routes.auth import auth_bp
-    from backend.routes.products import products_bp
-    from backend.routes.cart import cart_bp
-    from backend.routes.orders import orders_bp
-    from backend.routes.upload import upload_bp
-    from backend.routes.users import users_bp
-    from backend.routes.otp import otp_bp
-    from backend.routes.upi import upi_bp
-    from backend.routes.simple_admin import simple_admin_bp
-except ImportError:
-    from config import config
-    from routes.auth import auth_bp
-    from routes.products import products_bp
-    from routes.cart import cart_bp
-    from routes.orders import orders_bp
-    from routes.upload import upload_bp
-    from routes.users import users_bp
-    from routes.otp import otp_bp
-    from routes.upi import upi_bp
-    from routes.simple_admin import simple_admin_bp
+from backend.config import config
+from backend.routes.auth import auth_bp
+from backend.routes.products import products_bp
+from backend.routes.cart import cart_bp
+from backend.routes.orders import orders_bp
+from backend.routes.upload import upload_bp
+from backend.routes.users import users_bp
+from backend.routes.otp import otp_bp
+from backend.routes.upi import upi_bp
+from backend.routes.simple_admin import simple_admin_bp
 
 # Initialize Flask app
 app = Flask(__name__)
