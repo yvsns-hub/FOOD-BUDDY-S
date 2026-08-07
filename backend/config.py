@@ -4,9 +4,6 @@ from dotenv import load_dotenv
 load_dotenv()
 
 class Config:
-    MONGODB_URI = os.getenv('MONGODB_URI')
-    MONGODB_DB = os.getenv('MONGODB_DB', 'foodbuddys')
-    
     SECRET_KEY = os.getenv('SECRET_KEY', 'dev-secret-key')
     JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY', 'jwt-secret-key')
     JWT_EXPIRATION_HOURS = int(os.getenv('JWT_EXPIRATION_HOURS', 24))

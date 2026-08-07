@@ -6,14 +6,9 @@ import os
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from config import Config
+from db_firestore import db
 
-# Use MongoDB for OTP storage (works across multiple workers)
-from pymongo import MongoClient
-
-client = MongoClient(Config.MONGODB_URI)
-db = client[Config.MONGODB_DB]
-otp_collection = db['otps']
+otps_collection = db.collection('otps')
 
 
 def generate_otp(length=6):
@@ -22,46 +17,46 @@ def generate_otp(length=6):
 
 
 def store_otp(phone_or_email, otp, expiry_minutes=5):
-    """Store OTP in MongoDB with expiry time"""
-    otp_collection.update_one(
-        {'identifier': phone_or_email},
-        {'$set': {
-            'identifier': phone_or_email,
-            'otp': otp,
-            'expires_at': datetime.utcnow() + timedelta(minutes=expiry_minutes),
-            'attempts': 0
-        }},
-        upsert=True
-    )
+    """Store OTP in Firestore with expiry time"""
+    identifier = phone_or_email.lower().strip()
+    otps_collection.document(identifier).set({
+        'identifier': identifier,
+        'otp': str(otp),
+        'expires_at': (datetime.utcnow() + timedelta(minutes=expiry_minutes)).isoformat(),
+        'attempts': 0
+    })
 
 
 def verify_otp(phone_or_email, otp):
-    """Verify OTP from MongoDB"""
-    stored = otp_collection.find_one({'identifier': phone_or_email})
+    """Verify OTP from Firestore"""
+    identifier = phone_or_email.lower().strip()
+    doc_ref = otps_collection.document(identifier)
+    doc = doc_ref.get()
 
-    if not stored:
+    if not doc.exists:
         return False, "OTP not found or expired"
 
+    stored = doc.to_dict()
+
     # Check expiry
-    if datetime.utcnow() > stored['expires_at']:
-        otp_collection.delete_one({'identifier': phone_or_email})
+    expires_at = datetime.fromisoformat(stored['expires_at'])
+    if datetime.utcnow() > expires_at:
+        doc_ref.delete()
         return False, "OTP expired"
 
     # Check attempts
-    if stored['attempts'] >= 3:
-        otp_collection.delete_one({'identifier': phone_or_email})
+    if stored.get('attempts', 0) >= 3:
+        doc_ref.delete()
         return False, "Too many incorrect attempts"
 
     # Verify OTP
-    if stored['otp'] == otp:
-        otp_collection.delete_one({'identifier': phone_or_email})
+    if str(stored.get('otp')) == str(otp):
+        doc_ref.delete()
         return True, "OTP verified"
     else:
-        otp_collection.update_one(
-            {'identifier': phone_or_email},
-            {'$inc': {'attempts': 1}}
-        )
-        remaining = 3 - (stored['attempts'] + 1)
+        new_attempts = stored.get('attempts', 0) + 1
+        doc_ref.update({'attempts': new_attempts})
+        remaining = 3 - new_attempts
         return False, f"Incorrect OTP. {remaining} attempts remaining"
 
 
@@ -86,7 +81,6 @@ def send_otp_email(email, otp):
         from email.mime.text import MIMEText
         from email.mime.multipart import MIMEMultipart
 
-        # Read from environment variables
         GMAIL_SENDER = os.getenv('GMAIL_SENDER', 'yvsns7035@gmail.com')
         GMAIL_APP_PASSWORD = os.getenv('GMAIL_APP_PASSWORD', 'ilmrxcghuvccbfdc')
 

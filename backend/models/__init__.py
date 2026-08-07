@@ -1,78 +1,39 @@
-from pymongo import MongoClient, ASCENDING, DESCENDING
-from pymongo.errors import DuplicateKeyError
 import sys
 import os
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from config import Config
+from db_firestore import (
+    db,
+    users_collection,
+    products_collection,
+    categories_collection,
+    orders_collection,
+    carts_collection
+)
 
-# Initialize MongoDB client
-try:
-    client = MongoClient(Config.MONGODB_URI, serverSelectionTimeoutMS=5000)
-    client.server_info()
-    print("✅ MongoDB connected successfully!")
-except Exception as e:
-    print(f"❌ MongoDB connection failed: {e}")
-    sys.exit(1)
-
-# Get database
-db = client[Config.MONGODB_DB]
-
-# Collections
-users_collection = db['users']
-products_collection = db['products']
-categories_collection = db['categories']
-orders_collection = db['orders']
-carts_collection = db['carts']
-
+def doc_to_dict(doc):
+    """Convert a Firestore DocumentSnapshot to dict with _id key matching MongoDB format"""
+    if doc is None or not doc.exists:
+        return None
+    data = doc.to_dict()
+    data['_id'] = doc.id
+    data['id'] = doc.id
+    return data
 
 def init_db():
-    """Initialize database with indexes"""
-    
-    print("\n🔧 Initializing database indexes...")
-    
-    try:
-        # User indexes
-        users_collection.create_index('email', unique=True)
-        users_collection.create_index('role')
-        users_collection.create_index('is_active')
-        print("✅ User indexes created")
-        
-        # Product indexes
-        products_collection.create_index('name')
-        products_collection.create_index('category')
-        products_collection.create_index('is_available')
-        products_collection.create_index([('name', 'text'), ('description', 'text')])
-        print("✅ Product indexes created")
-        
-        # Category indexes
-        categories_collection.create_index('name', unique=True)
-        print("✅ Category indexes created")
-        
-        # Order indexes
-        orders_collection.create_index('user_id')
-        orders_collection.create_index('status')
-        orders_collection.create_index([('created_at', DESCENDING)])
-        print("✅ Order indexes created")
-        
-        # Cart indexes
-        carts_collection.create_index('user_id', unique=True)
-        print("✅ Cart indexes created")
-        
-        print("🎉 Database initialization completed!\n")
-        
-    except Exception as e:
-        print(f"⚠️  Error creating indexes: {e}")
-
+    """Initialize database status check for Firestore"""
+    print("✅ Firebase Cloud Firestore connected successfully!")
 
 def get_collections_info():
-    """Get information about all collections"""
-    print("\n📊 Database Collections Info:")
+    """Get information about all Firestore collections"""
+    print("\n📊 Firestore Collections Info:")
     print("="*60)
     
-    for collection_name in db.list_collection_names():
-        count = db[collection_name].count_documents({})
-        print(f"📦 {collection_name}: {count} documents")
-    
+    collections = ['users', 'products', 'categories', 'orders', 'carts']
+    for col_name in collections:
+        col_ref = db.collection(col_name)
+        docs = list(col_ref.stream())
+        print(f"📦 {col_name}: {len(docs)} documents")
+        
     print("="*60 + "\n")

@@ -1,32 +1,16 @@
 from datetime import datetime
-from bson import ObjectId
 import sys
 import os
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from models import products_collection
-
+from models import products_collection, doc_to_dict
 
 class Product:
-    """Product model for menu items management"""
+    """Product model for menu items management backed by Firebase Firestore"""
     
     @staticmethod
     def create(name, description, price, category, image_url=None, stock_quantity=100):
-        """
-        Create a new product
-        
-        Args:
-            name: Product name
-            description: Product description
-            price: Product price
-            category: Product category
-            image_url: Image URL/path
-            stock_quantity: Available stock
-        
-        Returns:
-            str: Product ID if successful
-        """
         if not name or not price or not category:
             raise Exception("Name, price, and category are required")
         
@@ -38,199 +22,130 @@ class Product:
             'image_url': image_url,
             'is_available': True,
             'stock_quantity': int(stock_quantity),
-            'created_at': datetime.utcnow(),
-            'updated_at': datetime.utcnow()
+            'created_at': datetime.utcnow().isoformat(),
+            'updated_at': datetime.utcnow().isoformat()
         }
         
-        result = products_collection.insert_one(product_data)
-        return str(result.inserted_id)
-    
-    
+        update_time, doc_ref = products_collection.add(product_data)
+        return doc_ref.id
+
     @staticmethod
     def find_all(filters=None, skip=0, limit=100):
-        """
-        Get all products with optional filters
+        query = products_collection
+        if filters:
+            for key, val in filters.items():
+                query = query.where(key, '==', val)
         
-        Args:
-            filters: Query filters (e.g., {'category': 'Pizza'})
-            skip: Number of documents to skip (for pagination)
-            limit: Maximum number of documents to return
+        docs = list(query.stream())
+        results = [doc_to_dict(doc) for doc in docs]
         
-        Returns:
-            list: List of product documents
-        """
-        query = filters or {}
-        products = products_collection.find(query).skip(skip).limit(limit).sort('created_at', -1)
-        return list(products)
-    
-    
+        # Sort by created_at desc
+        results.sort(key=lambda x: x.get('created_at', ''), reverse=True)
+        return results[skip:skip+limit]
+
     @staticmethod
     def find_by_id(product_id):
-        """
-        Find product by ID
-        
-        Args:
-            product_id: Product ObjectId or string
-        
-        Returns:
-            dict: Product document or None
-        """
         try:
-            if isinstance(product_id, str):
-                product_id = ObjectId(product_id)
-            return products_collection.find_one({'_id': product_id})
-        except Exception:
+            if not product_id:
+                return None
+            doc = products_collection.document(str(product_id)).get()
+            return doc_to_dict(doc)
+        except Exception as e:
+            print(f"Error finding product by id: {e}")
             return None
-    
-    
+
     @staticmethod
     def find_by_category(category, available_only=True):
-        """
-        Find products by category
-        
-        Args:
-            category: Category name
-            available_only: Only return available products
-        
-        Returns:
-            list: List of products in category
-        """
-        query = {'category': category}
+        query = products_collection.where('category', '==', category)
         if available_only:
-            query['is_available'] = True
+            query = query.where('is_available', '==', True)
         
-        return list(products_collection.find(query).sort('name', 1))
-    
-    
+        docs = list(query.stream())
+        results = [doc_to_dict(doc) for doc in docs]
+        results.sort(key=lambda x: x.get('name', ''))
+        return results
+
     @staticmethod
     def update(product_id, update_data):
-        """
-        Update product
-        
-        Args:
-            product_id: Product ObjectId or string
-            update_data: Dictionary of fields to update
-        
-        Returns:
-            bool: True if successful
-        """
         try:
-            if isinstance(product_id, str):
-                product_id = ObjectId(product_id)
+            if not product_id:
+                return False
+            pid = str(product_id)
+            update_data['updated_at'] = datetime.utcnow().isoformat()
+            update_data.pop('_id', None)
+            update_data.pop('id', None)
             
-            # Add updated_at timestamp
-            update_data['updated_at'] = datetime.utcnow()
-            
-            result = products_collection.update_one(
-                {'_id': product_id},
-                {'$set': update_data}
-            )
-            
-            return result.modified_count > 0
+            products_collection.document(pid).update(update_data)
+            return True
         except Exception as e:
             print(f"Error updating product: {e}")
             return False
-    
-    
+
     @staticmethod
     def delete(product_id, soft_delete=True):
-        """
-        Delete product (soft or hard delete)
-        
-        Args:
-            product_id: Product ObjectId or string
-            soft_delete: If True, just mark as unavailable; if False, actually delete
-        
-        Returns:
-            bool: True if successful
-        """
         try:
-            if isinstance(product_id, str):
-                product_id = ObjectId(product_id)
-            
+            if not product_id:
+                return False
+            pid = str(product_id)
             if soft_delete:
-                # Soft delete - just mark as unavailable
-                result = products_collection.update_one(
-                    {'_id': product_id},
-                    {'$set': {
-                        'is_available': False,
-                        'updated_at': datetime.utcnow()
-                    }}
-                )
-                return result.modified_count > 0
+                products_collection.document(pid).update({
+                    'is_available': False,
+                    'updated_at': datetime.utcnow().isoformat()
+                })
             else:
-                # Hard delete - actually remove from database
-                result = products_collection.delete_one({'_id': product_id})
-                return result.deleted_count > 0
-        except Exception:
+                products_collection.document(pid).delete()
+            return True
+        except Exception as e:
+            print(f"Error deleting product: {e}")
             return False
-    
-    
+
     @staticmethod
     def search(query_text, category=None, available_only=True):
-        """
-        Search products by name or description
+        all_docs = list(products_collection.stream())
+        results = []
+        q = query_text.lower().strip() if query_text else ''
         
-        Args:
-            query_text: Search term
-            category: Optional category filter
-            available_only: Only search available products
-        
-        Returns:
-            list: List of matching products
-        """
-        search_query = {
-            '$or': [
-                {'name': {'$regex': query_text, '$options': 'i'}},
-                {'description': {'$regex': query_text, '$options': 'i'}}
-            ]
-        }
-        
-        if category:
-            search_query['category'] = category
-        
-        if available_only:
-            search_query['is_available'] = True
-        
-        return list(products_collection.find(search_query).sort('name', 1))
-    
-    
+        for doc in all_docs:
+            p = doc_to_dict(doc)
+            if available_only and not p.get('is_available', True):
+                continue
+            if category and p.get('category') != category:
+                continue
+            
+            if not q or (q in p.get('name', '').lower() or q in p.get('description', '').lower()):
+                results.append(p)
+                
+        results.sort(key=lambda x: x.get('name', ''))
+        return results
+
     @staticmethod
     def get_categories():
-        """
-        Get all unique categories
-        
-        Returns:
-            list: List of category names
-        """
-        categories = products_collection.distinct('category')
-        return sorted(categories)
-    
-    
+        all_docs = list(products_collection.stream())
+        categories = set()
+        for doc in all_docs:
+            cat = doc.to_dict().get('category')
+            if cat:
+                categories.add(cat)
+        return sorted(list(categories))
+
     @staticmethod
     def update_stock(product_id, quantity_change):
-        """
-        Update product stock quantity
-        
-        Args:
-            product_id: Product ObjectId or string
-            quantity_change: Number to add/subtract (negative to decrease)
-        
-        Returns:
-            bool: True if successful
-        """
         try:
-            if isinstance(product_id, str):
-                product_id = ObjectId(product_id)
+            if not product_id:
+                return False
+            pid = str(product_id)
+            doc_ref = products_collection.document(pid)
+            doc = doc_ref.get()
+            if not doc.exists:
+                return False
             
-            result = products_collection.update_one(
-                {'_id': product_id},
-                {
-                    '$inc': {'stock_quantity': quantity_change},
-                    '$set': {'updated_at': datetime.utcnow()}
-                }
-            )
-            
-            return result.modified_count > 0
-        except Exception:
+            current_stock = doc.to_dict().get('stock_quantity', 0)
+            new_stock = current_stock + int(quantity_change)
+            doc_ref.update({
+                'stock_quantity': new_stock,
+                'updated_at': datetime.utcnow().isoformat()
+            })
+            return True
+        except Exception as e:
+            print(f"Error updating stock: {e}")
             return False

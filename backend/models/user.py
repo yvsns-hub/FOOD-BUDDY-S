@@ -1,165 +1,165 @@
 from datetime import datetime
-from bson import ObjectId
 import bcrypt
 import sys
 import os
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from models import users_collection
-
+from models import users_collection, doc_to_dict
 
 class User:
     
     @staticmethod
     def create(email, password, name, phone=None, role='user'):
-        existing_user = users_collection.find_one({'email': email.lower()})
-        if existing_user:
+        email_clean = email.lower().strip()
+        existing = User.find_by_email(email_clean)
+        if existing:
             raise Exception("User with this email already exists")
         
         if not email or not password or not name:
             raise Exception("Email, password, and name are required")
         
-        hashed_password = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt())
+        hashed_bytes = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt())
+        hashed_password = hashed_bytes.decode('utf-8')
         
         user_data = {
-            'email': email.lower().strip(),
+            'email': email_clean,
             'password': hashed_password,
             'name': name.strip(),
-            'phone': phone,
+            'phone': phone.strip() if phone else None,
             'role': role,
             'profile_image': None,
             'addresses': [],
             'is_active': True,
-            'created_at': datetime.utcnow(),
-            'updated_at': datetime.utcnow()
+            'created_at': datetime.utcnow().isoformat(),
+            'updated_at': datetime.utcnow().isoformat()
         }
         
-        result = users_collection.insert_one(user_data)
-        return str(result.inserted_id)
-    
-    
+        update_time, doc_ref = users_collection.add(user_data)
+        return doc_ref.id
+
     @staticmethod
     def find_by_email(email):
-        return users_collection.find_one({'email': email.lower().strip()})
-    
+        if not email:
+            return None
+        email_clean = email.lower().strip()
+        docs = list(users_collection.where('email', '==', email_clean).limit(1).stream())
+        if docs:
+            return doc_to_dict(docs[0])
+        return None
+
     @staticmethod
     def find_by_phone(phone):
-        """Find user by phone number"""
-        return users_collection.find_one({'phone': phone.strip()})
-    
+        if not phone:
+            return None
+        phone_clean = phone.strip()
+        docs = list(users_collection.where('phone', '==', phone_clean).limit(1).stream())
+        if docs:
+            return doc_to_dict(docs[0])
+        return None
+
     @staticmethod
     def find_by_id(user_id):
         try:
-            if isinstance(user_id, str):
-                user_id = ObjectId(user_id)
-            return users_collection.find_one({'_id': user_id})
-        except Exception:
+            if not user_id:
+                return None
+            user_id = str(user_id)
+            doc = users_collection.document(user_id).get()
+            return doc_to_dict(doc)
+        except Exception as e:
+            print(f"Error finding user by id: {e}")
             return None
-    
-    
+
     @staticmethod
     def verify_password(stored_password, provided_password):
         try:
+            if isinstance(stored_password, str):
+                stored_password = stored_password.encode('utf-8')
             return bcrypt.checkpw(
                 provided_password.encode('utf-8'),
                 stored_password
             )
-        except Exception:
+        except Exception as e:
+            print(f"Password verification error: {e}")
             return False
-    
-    
+
     @staticmethod
     def update(user_id, update_data):
         try:
-            if isinstance(user_id, str):
-                user_id = ObjectId(user_id)
+            if not user_id:
+                return False
+            user_id = str(user_id)
             
-            update_data['updated_at'] = datetime.utcnow()
+            update_data['updated_at'] = datetime.utcnow().isoformat()
             update_data.pop('password', None)
             update_data.pop('role', None)
+            update_data.pop('_id', None)
+            update_data.pop('id', None)
             
-            result = users_collection.update_one(
-                {'_id': user_id},
-                {'$set': update_data}
-            )
-            
-            return result.modified_count > 0
+            users_collection.document(user_id).update(update_data)
+            return True
         except Exception as e:
             print(f"Error updating user: {e}")
             return False
-    
+
     @staticmethod
     def update_password(user_id, new_password):
-        """Update user password"""
         try:
-            if isinstance(user_id, str):
-                user_id = ObjectId(user_id)
+            if not user_id:
+                return False
+            user_id = str(user_id)
             
-            hashed_password = bcrypt.hashpw(new_password.encode('utf-8'), bcrypt.gensalt())
+            hashed_bytes = bcrypt.hashpw(new_password.encode('utf-8'), bcrypt.gensalt())
+            hashed_password = hashed_bytes.decode('utf-8')
             
-            result = users_collection.update_one(
-                {'_id': user_id},
-                {'$set': {
-                    'password': hashed_password,
-                    'updated_at': datetime.utcnow()
-                }}
-            )
-            
-            return result.modified_count > 0
+            users_collection.document(user_id).update({
+                'password': hashed_password,
+                'updated_at': datetime.utcnow().isoformat()
+            })
+            return True
         except Exception as e:
             print(f"Error updating password: {e}")
             return False
-    
-    
+
     @staticmethod
     def is_admin(user_id):
         user = User.find_by_id(user_id)
-        return user and user.get('role') == 'admin'
-    
+        return user is not None and user.get('role') == 'admin'
+
     @staticmethod
     def add_address(user_id, address_data):
-        """Add delivery address to user's profile"""
         try:
-            if isinstance(user_id, str):
-                user_id = ObjectId(user_id)
+            user = User.find_by_id(user_id)
+            if not user:
+                return False
             
-            result = users_collection.update_one(
-                {'_id': user_id},
-                {
-                    '$push': {'addresses': address_data},
-                    '$set': {'updated_at': datetime.utcnow()}
-                }
-            )
-            return result.modified_count > 0
+            addresses = user.get('addresses', [])
+            addresses.append(address_data)
+            
+            users_collection.document(str(user_id)).update({
+                'addresses': addresses,
+                'updated_at': datetime.utcnow().isoformat()
+            })
+            return True
         except Exception as e:
             print(f"Error adding address: {e}")
             return False
 
     @staticmethod
     def remove_address(user_id, index):
-        """Remove delivery address by index"""
         try:
-            if isinstance(user_id, str):
-                user_id = ObjectId(user_id)
-            
-            user = users_collection.find_one({'_id': user_id})
+            user = User.find_by_id(user_id)
             if not user:
                 return False
             
             addresses = user.get('addresses', [])
             if 0 <= index < len(addresses):
                 addresses.pop(index)
-                result = users_collection.update_one(
-                    {'_id': user_id},
-                    {
-                        '$set': {
-                            'addresses': addresses,
-                            'updated_at': datetime.utcnow()
-                        }
-                    }
-                )
-                return result.modified_count > 0
+                users_collection.document(str(user_id)).update({
+                    'addresses': addresses,
+                    'updated_at': datetime.utcnow().isoformat()
+                })
+                return True
             return False
         except Exception as e:
             print(f"Error removing address: {e}")

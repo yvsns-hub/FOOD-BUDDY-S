@@ -154,7 +154,7 @@ if __name__ == '__main__':
     print("="*70)
     print("\n📦 This server handles BOTH:")
     print("   ✅ Frontend (HTML pages)")
-    print("   ✅ Backend API (MongoDB + JWT)")
+    print("   ✅ Backend API (Firebase Firestore + JWT)")
     print("\n🌐 ACCESS POINTS:")
     print("   👉 User Login:      http://127.0.0.1:5000/login")
     print("   👉 Signup:          http://127.0.0.1:5000/signup")
