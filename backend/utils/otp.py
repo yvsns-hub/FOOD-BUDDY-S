@@ -78,6 +78,7 @@ def send_otp_email(email, otp):
 
     try:
         import smtplib
+        import socket
         from email.mime.text import MIMEText
         from email.mime.multipart import MIMEMultipart
 
@@ -122,20 +123,29 @@ def send_otp_email(email, otp):
 
         message.attach(MIMEText(html_body, "html"))
 
-        # Try Port 587 (TLS) first (preferred on Render/Cloud hosts), then fallback to Port 465 (SSL)
-        try:
-            with smtplib.SMTP("smtp.gmail.com", 587, timeout=10) as server:
-                server.starttls()
-                server.login(GMAIL_SENDER, clean_password)
-                server.send_message(message)
-        except Exception as e_tls:
-            print(f"⚠️ Port 587 TLS attempt failed: {e_tls}. Retrying with Port 465 SSL...")
-            with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=10) as server:
-                server.login(GMAIL_SENDER, clean_password)
-                server.send_message(message)
+        # Force IPv4 socket resolution to fix Render/Linux 'Errno 101 Network is unreachable' IPv6 issue
+        old_getaddrinfo = socket.getaddrinfo
+        def getaddrinfo_ipv4(host, port, family=0, type=0, proto=0, flags=0):
+            return old_getaddrinfo(host, port, socket.AF_INET, type, proto, flags)
 
-        print(f"✅ Email sent successfully via Gmail SMTP to {email}!")
-        return True
+        socket.getaddrinfo = getaddrinfo_ipv4
+        try:
+            # Try Port 587 (TLS) first (preferred on Render/Cloud hosts), then fallback to Port 465 (SSL)
+            try:
+                with smtplib.SMTP("smtp.gmail.com", 587, timeout=10) as server:
+                    server.starttls()
+                    server.login(GMAIL_SENDER, clean_password)
+                    server.send_message(message)
+            except Exception as e_tls:
+                print(f"⚠️ Port 587 TLS attempt failed: {e_tls}. Retrying with Port 465 SSL...")
+                with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=10) as server:
+                    server.login(GMAIL_SENDER, clean_password)
+                    server.send_message(message)
+
+            print(f"✅ Email sent successfully via Gmail SMTP to {email}!")
+            return True
+        finally:
+            socket.getaddrinfo = old_getaddrinfo
 
     except Exception as e:
         print(f"❌ Failed to send email: {e}")
