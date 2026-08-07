@@ -82,7 +82,7 @@ def send_otp_email(email, otp):
         from email.mime.multipart import MIMEMultipart
 
         GMAIL_SENDER = os.getenv('GMAIL_SENDER', 'yvsns7035@gmail.com')
-        GMAIL_APP_PASSWORD = os.getenv('GMAIL_APP_PASSWORD', 'ilmrxcghuvccbfdc')
+        GMAIL_APP_PASSWORD = os.getenv('GMAIL_APP_PASSWORD', 'urxoaezrriiryaxl')
         clean_password = GMAIL_APP_PASSWORD.replace(" ", "").strip()
 
         message = MIMEMultipart("alternative")
